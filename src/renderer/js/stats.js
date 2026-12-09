@@ -23,8 +23,8 @@ const Stats = {
     const h = Math.floor(total / 3600), m = Math.round((total % 3600) / 60);
 
     const receipt = `<div class="receipt${animate ? '' : ' still'}">
-      <h3>CARNET DE JEU</h3><div class="when">${esc(label)} · ${esc(range)}</div>
-      <div class="big">${h}<small>H</small>${String(m).padStart(2, '0')}</div>
+      <h3>Carnet de jeu</h3><div class="when">${esc(label)} · ${esc(range)}</div>
+      <div class="big">${h}<small>h</small>${String(m).padStart(2, '0')}</div>
       <div class="sub">${total ? `${active} jour${active > 1 ? 's' : ''} de jeu · ${sess.length} session${sess.length > 1 ? 's' : ''}` : 'Rien sur cette période.'}</div>
       ${byGame.slice(0, 9).map(([id, s]) => `<div class="l" data-id="${esc(id)}"><span>${esc(game(id).title)}</span><span>${fmtDur(s)}</span></div>`).join('')}
       ${total ? `<div class="sep"></div>
@@ -32,7 +32,7 @@ const Stats = {
         <div class="kv"><span>Plus longue partie</span><span>${longest ? fmtDur(longest.end - longest.start) : '—'}</span></div>
         <div class="kv"><span>Meilleure journée</span><span>${best.sec ? fmtDate(best.day, { weekday: 'short', day: 'numeric', month: 'short' }) : '—'}</span></div>
         <div class="kv"><span>Moyenne par partie</span><span>${sess.length ? fmtDur(total / sess.length) : '—'}</span></div>` : ''}
-      <div class="thanks">TOUS LAUNCHERS CONFONDUS · HANGAR</div>
+      <div class="thanks">Tous launchers confondus</div>
     </div>`;
 
     const right = total ? `<div class="block"><h2>${this.period <= 30 ? 'Par jour' : 'Par mois'}<small>heures de jeu</small></h2><div class="chart${animate ? ' grow' : ''}" id="chart-days"></div></div>`

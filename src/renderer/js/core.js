@@ -128,12 +128,15 @@ function spineBg(c) {
 const Light = {
   flip: false,
   async set(g) {
-    const c = g ? (await Pal.get(g)) || '#7a5a44' : '#7a5a44';
-    if (c === this.cur) return;
+    const c = g ? (await Pal.get(g)) || '#6f7cff' : '#6f7cff';
+    if (g?.id === this.curId) return;
+    this.curId = g?.id;
     this.cur = c;
     this.flip = !this.flip;
     const on = $(this.flip ? '#light-a' : '#light-b'), off = $(this.flip ? '#light-b' : '#light-a');
     on.style.setProperty('--lc', c);
+    const art = g ? await firstLoading(wideSrcs(g)) : null;
+    on.style.backgroundImage = art ? `url("${art}")` : 'none';
     on.classList.add('on'); off.classList.remove('on');
     document.documentElement.style.setProperty('--c', c);
   },

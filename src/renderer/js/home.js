@@ -60,7 +60,7 @@ const Home = {
       `<span>${esc(label)}</span>`,
       `<span>${g.installed ? 'Installé' : 'À installer'}</span>`,
       live ? `<span class="live">En partie · ${fmtDur(now() - live.start)}</span>` : '',
-    ].filter(Boolean).join('<span>·</span>');
+    ].filter(Boolean).join('');
     $('#info-blurb').innerHTML = this.blurb(g, live);
     const play = $('#info-play');
     play.className = 'btn-play' + (live ? ' live' : g.installed ? '' : ' install');
@@ -107,7 +107,7 @@ const Home = {
     const t = $('#info-title');
     const len = g.title.length;
     const k = Math.min(1, Math.max(.62, (innerWidth - 640) / 800));
-    const base = len <= 9 ? 116 : len <= 13 ? 98 : len <= 18 ? 82 : len <= 26 ? 66 : 54;
+    const base = len <= 9 ? 92 : len <= 13 ? 80 : len <= 18 ? 68 : len <= 26 ? 56 : 46;
     t.style.setProperty('--ts', Math.round(base * k) + 'px');
     t.innerHTML = g.title.split(/\s+/).map(w => `<span class="w">${esc(w)} </span>`).join('');
     const id = g.id;
@@ -167,10 +167,16 @@ const Home = {
     const H0 = $('#shelf-scroll').clientHeight;
     for (const el of $$('.spine', $('#shelf'))) {
       const name = $('.name', el);
-      const avail = H0 * parseFloat(el.style.getPropertyValue('--h')) / 100 * .78 - 52;
+      const avail = H0 * parseFloat(el.style.getPropertyValue('--h')) / 100 * .76 - 40;
       const n = name.textContent.length;
       const w = parseFloat(el.style.getPropertyValue('--w'));
-      el.style.setProperty('--fs', Math.max(10, Math.min(w * .42, avail / (n * .5 + .5))).toFixed(1) + 'px');
+      let fs = Math.max(9, Math.min(w * .36, avail / (n * .6 + .6)));
+      el.style.setProperty('--fs', fs.toFixed(1) + 'px');
+      // Mesure réelle : on réduit tant que le nom déborde de la tranche
+      for (let i = 0; i < 8 && fs > 9 && name.scrollHeight > name.clientHeight + 1; i++) {
+        fs = Math.max(9, fs * Math.min(.94, name.clientHeight / name.scrollHeight));
+        el.style.setProperty('--fs', fs.toFixed(1) + 'px');
+      }
     }
   },
 
@@ -242,13 +248,13 @@ const Home = {
     const range = `${fmtDate(from)} → ${fmtDate(now())}`;
     const epic = (Mail.feeds.epic || []).find(e => !e.upcoming);
     const left = epic ? Math.ceil((Date.parse(epic.end) - Date.now()) / 86400000) : 0;
-    const hm = (s) => { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return `${h} H ${String(m).padStart(2, '0')}`; };
-    t.innerHTML = `<h3>TA SEMAINE</h3><div class="when">${esc(range)}</div>
+    const hm = (s) => { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return `${h} h ${String(m).padStart(2, '0')}`; };
+    t.innerHTML = `<h3>Ta semaine</h3><div class="when">${esc(range)}</div>
       ${total ? by.slice(0, 5).map(([id, s]) => `<div class="l" data-id="${esc(id)}"><span>${esc(game(id).title)}</span><span>${fmtDur(s)}</span></div>`).join('')
         : '<div class="empty-note">Rien encore. Le ticket se remplit tout seul quand tu joues, quel que soit le launcher.</div>'}
       <div class="tot"><span>TOTAL</span><span>${hm(total)}</span></div>
       <div class="bars">${days.map(d => `<i style="height:${Math.max(2, d.sec / max * 26)}px" title="${esc(fmtDate(d.day, { weekday: 'long' }))} · ${fmtDur(d.sec)}"></i>`).join('')}</div>
-      ${epic ? `<button class="free" data-url="${esc(epic.url)}"><small>OFFERT SUR EPIC · ${left <= 1 ? 'DERNIER JOUR' : `ENCORE ${left} JOURS`}</small><b>${esc(epic.title)}</b>${epic.price ? `<s>${esc(epic.price)}</s> → 0 €` : ''}</button>` : ''}`;
+      ${epic ? `<button class="free" data-url="${esc(epic.url)}"><small>Offert sur Epic · ${left <= 1 ? 'dernier jour' : `encore ${left} jours`}</small><b>${esc(epic.title)}</b>${epic.price ? `<s>${esc(epic.price)}</s> → 0 €` : ''}</button>` : ''}`;
     $$('.l', t).forEach(l => l.onclick = () => this.select(l.dataset.id));
     const free = $('.free', t);
     if (free) free.onclick = () => api.openUrl(free.dataset.url);

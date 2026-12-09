@@ -9,8 +9,17 @@ const App = {
     document.body.classList.remove('view-home', 'view-library', 'view-stats');
     document.body.classList.add('view-' + view);
     $$('.nav [data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+    this.navInd();
     $$('.view').forEach(v => { v.classList.toggle('active', v.id === 'view-' + view); if (v.id !== 'view-home') v.scrollTop = 0; });
     this.render();
+  },
+
+  // Pastille de verre qui glisse sous l'onglet actif
+  navInd() {
+    const b = $('.nav button.active'), ind = $('#nav-ind');
+    if (!b || !ind) return;
+    ind.style.width = b.offsetWidth + 'px';
+    ind.style.transform = `translateX(${b.offsetLeft}px)`;
   },
 
   cycle(d) { this.go(VIEWS[(VIEWS.indexOf(H.view) + d + VIEWS.length) % VIEWS.length]); },
@@ -154,3 +163,4 @@ const App = {
 
 document.body.classList.add('view-home');
 App.init();
+document.fonts.ready.then(() => App.navInd());

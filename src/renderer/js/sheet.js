@@ -29,7 +29,7 @@ function renderSheet() {
   const fact = (k, v, sub) => `<div><span>${k}</span><b>${v}${sub ? `<small>${sub}</small>` : ''}</b></div>`;
   const ico = (n) => `<svg class="ic"><use href="#i-${n}"/></svg>`;
   $('#sheet-body').innerHTML = `
-    <div class="kicker"><span>${esc(label)}</span><span>·</span><span>${g.installed ? 'Installé' : 'À installer'}</span>${live ? `<span>·</span><span class="live">En partie · ${fmtDur(now() - live.start)}</span>` : ''}</div>
+    <div class="kicker"><span>${esc(label)}</span><span>${g.installed ? 'Installé' : 'À installer'}</span>${live ? `<span class="live">En partie · ${fmtDur(now() - live.start)}</span>` : ''}</div>
     <h1 class="title">${esc(g.title)}</h1>
     <div class="actions">
       <button class="btn-play${live ? ' live' : g.installed ? '' : ' install'}" id="sheet-play">${ico('play')}<span class="lbl">${live ? 'En cours' : g.installed ? 'Jouer' : 'Installer'}</span></button>
