@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ludyssey · tous tes jeux PC au même endroit</title>
+<meta name="description" content="Ludyssey réunit Steam, Epic, Riot et Xbox dans une seule app Windows : ton vrai temps de jeu, tes clips rangés par jeu, et de la place à libérer. Gratuit, tout reste sur ton PC.">
+<meta property="og:title" content="Ludyssey · ton odyssée de joueur">
+<meta property="og:description" content="Steam, Epic, Riot, Xbox au même endroit. Ton vrai temps de jeu, tes clips rangés par jeu. Gratuit.">
+<meta property="og:image" content="https://linor240.github.io/hangar/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #0a0b10; --panel: #13151e; --line: rgba(255,255,255,.08); --white: #f4f5f8; --text: #c9ccd6; --muted: #8a8fa0; --accent: #8f99ff; --display: 'Outfit', system-ui, sans-serif; --sans: 'Inter', system-ui, sans-serif; }
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+a { color: inherit; }
+img { display: block; max-width: 100%; }
+.wrap { width: min(1120px, 100% - 40px); margin: 0 auto; }
+
+/* Barre du haut */
+.nav { position: fixed; inset: 0 0 auto; z-index: 10; transition: background .3s, border-color .3s; border-bottom: 1px solid transparent; }
+.nav.solid { background: rgba(10,11,16,.82); backdrop-filter: blur(14px); border-color: var(--line); }
+.nav .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
+.logo { display: flex; align-items: center; gap: 10px; font: 600 19px var(--display); color: var(--white); text-decoration: none; }
+.logo img { width: 30px; height: 30px; }
+.nav nav { display: flex; gap: 22px; margin-left: auto; font-size: 14px; }
+.nav nav a { text-decoration: none; color: var(--muted); transition: color .2s; }
+.nav nav a:hover { color: var(--white); }
+.btn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 12px; font: 600 15px var(--sans); text-decoration: none; transition: transform .2s, background .2s, box-shadow .2s; }
+.btn.main { background: var(--white); color: #0b0c11; box-shadow: 0 10px 40px -10px rgba(143,153,255,.6); }
+.btn.main:hover { transform: translateY(-2px); box-shadow: 0 14px 50px -10px rgba(143,153,255,.85); }
+.btn.ghost { color: var(--white); border: 1px solid var(--line); }
+.btn.ghost:hover { background: rgba(255,255,255,.05); }
+.btn.small { padding: 8px 16px; font-size: 14px; border-radius: 10px; }
+.btn svg { width: 18px; height: 18px; }
+
+/* Héro : la même ouverture que dans l'app */
+.hero { position: relative; min-height: 100svh; display: grid; place-items: center; text-align: center; overflow: hidden; background: radial-gradient(70% 60% at 50% 40%, #151827, var(--bg) 70%); }
+.sky { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sky circle { fill: #fff; opacity: 0; animation: dust-in 1.2s ease both, twinkle var(--tw) ease-in-out var(--td) infinite alternate; }
+@keyframes dust-in { to { opacity: var(--o); } }
+@keyframes twinkle { from { opacity: var(--o); } to { opacity: calc(var(--o) * .25); } }
+.scene { position: absolute; left: 50%; top: 50%; width: 760px; height: 480px; margin: -280px 0 0 -380px; }
+.chart { position: absolute; left: -20px; top: -200px; width: 800px; height: 800px; overflow: visible; pointer-events: none; }
+.rings { animation: spin 80s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.rings circle { fill: none; stroke: rgba(255,255,255,.07); stroke-dasharray: 2400; stroke-dashoffset: 2400; animation: draw 1.6s cubic-bezier(.16,1,.3,1) forwards; }
+.rings .r2 { stroke-dasharray: 3 9; stroke-dashoffset: 0; opacity: 0; animation: fade 1.2s ease .2s forwards; }
+.rings .r3 { animation-delay: .15s; stroke: rgba(255,255,255,.05); }
+.ticks line { stroke: rgba(255,255,255,.14); opacity: 0; animation: fade .9s ease .35s forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes fade { to { opacity: 1; } }
+.route { position: absolute; inset: 0; width: 760px; height: 480px; overflow: visible; }
+.path { fill: none; stroke: rgba(255,255,255,.28); stroke-width: 1.4; stroke-linecap: round; }
+.trail { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; }
+.star { opacity: 0; animation: star-in .6s cubic-bezier(.34,1.56,.64,1) forwards; animation-delay: var(--d); }
+@keyframes star-in { from { opacity: 0; transform: scale(0); } to { opacity: 1; } }
+.star .core { fill: rgba(255,255,255,.35); transition: fill .3s; }
+.star .halo { fill: none; stroke: var(--sc); stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.star.lit .core { fill: var(--sc); filter: drop-shadow(0 0 6px var(--sc)); }
+.star.lit .halo { animation: halo .9s cubic-bezier(.16,1,.3,1) forwards; }
+@keyframes halo { 0% { opacity: .9; transform: scale(.3); } 100% { opacity: 0; transform: scale(2.2); } }
+.Lpath { fill: none; stroke: var(--white); stroke-width: 12; stroke-linecap: round; stroke-linejoin: round; }
+.frame { fill: none; stroke: rgba(255,255,255,.5); stroke-width: 1.5; }
+.mark { position: absolute; left: 332px; top: 120px; width: 96px; height: 96px; opacity: 0; transform: scale(.94); transition: opacity .35s, transform .6s cubic-bezier(.34,1.56,.64,1); filter: drop-shadow(0 18px 40px rgba(0,0,0,.5)); }
+.marked .mark { opacity: 1; transform: none; }
+.marked .Lpath, .marked .frame { opacity: 0; transition: opacity .3s ease .15s; }
+.marked .path, .marked .trail { opacity: .0; transition: opacity .9s ease .2s; }
+.marked .star { opacity: .35; transition: opacity .9s ease .2s; animation: none; }
+.copy { position: absolute; left: 50%; top: 240px; width: min(720px, 92vw); transform: translateX(-50%); }
+.copy h1 { font: 700 clamp(40px, 6vw, 64px)/1.05 var(--display); color: var(--white); letter-spacing: -.02em; }
+.copy h1 span { display: inline-block; opacity: 0; transform: translateY(18px); filter: blur(8px); }
+.worded .copy h1 span { animation: letter .75s cubic-bezier(.16,1,.3,1) forwards; animation-delay: var(--d); }
+@keyframes letter { to { opacity: 1; transform: none; filter: none; } }
+.copy .tag { margin-top: 16px; font-size: clamp(17px, 2.1vw, 20px); color: var(--text); opacity: 0; transform: translateY(10px); }
+.copy .cta { margin-top: 30px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; opacity: 0; transform: translateY(10px); }
+.copy .meta { margin-top: 14px; font-size: 13px; color: var(--muted); opacity: 0; }
+.worded .copy .tag, .worded .copy .cta, .worded .copy .meta { opacity: 1; transform: none; transition: opacity .8s ease, transform .8s cubic-bezier(.16,1,.3,1); }
+.worded .copy .tag { transition-delay: .35s; } .worded .copy .cta { transition-delay: .5s; } .worded .copy .meta { transition-delay: .65s; }
+.scroll-hint { position: absolute; bottom: 26px; left: 50%; width: 22px; height: 36px; margin-left: -11px; border: 1.5px solid rgba(255,255,255,.25); border-radius: 12px; opacity: 0; transition: opacity 1s 1.2s; }
+.scroll-hint::after { content: ''; position: absolute; left: 50%; top: 7px; width: 3px; height: 7px; margin-left: -1.5px; border-radius: 2px; background: var(--white); animation: wheel 1.8s ease-in-out infinite; }
+@keyframes wheel { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(10px); } }
+.worded .scroll-hint { opacity: 1; }
+
+/* Capture de l'app */
+.shot { position: relative; margin-top: -60px; z-index: 2; }
+.window { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 40px 120px -30px rgba(0,0,0,.8), 0 0 0 1px rgba(0,0,0,.4), 0 -20px 120px -40px rgba(143,153,255,.35); background: var(--panel); }
+.window img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.caption { margin-top: 14px; text-align: center; font-size: 14px; color: var(--muted); }
+
+/* Sections */
+section { padding: 120px 0 0; }
+.eyebrow { font: 600 13px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+h2 { margin-top: 10px; font: 700 clamp(30px, 4vw, 44px)/1.1 var(--display); color: var(--white); letter-spacing: -.015em; }
+.lead { margin-top: 14px; max-width: 620px; font-size: 18px; }
+.feature { display: grid; grid-template-columns: 1fr 1.35fr; gap: 56px; align-items: center; margin-top: 90px; }
+.feature.flip { grid-template-columns: 1.35fr 1fr; }
+.feature.flip .txt { order: 2; }
+.feature h3 { margin-top: 8px; font: 600 28px/1.2 var(--display); color: var(--white); }
+.feature p { margin-top: 14px; }
+.feature ul { margin-top: 16px; padding: 0; list-style: none; display: grid; gap: 8px; }
+.feature li { padding-left: 26px; position: relative; }
+.feature li::before { content: ''; position: absolute; left: 4px; top: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+.feature strong { color: var(--white); font-weight: 600; }
+
+/* Launchers */
+.launchers { margin-top: 36px; display: flex; flex-wrap: wrap; gap: 10px; }
+.launchers span { padding: 10px 16px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); color: var(--white); font-weight: 500; font-size: 15px; }
+
+/* Grille « et aussi » */
+.grid { margin-top: 44px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.card { padding: 24px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); transition: border-color .25s, transform .25s; }
+.card:hover { border-color: rgba(143,153,255,.35); transform: translateY(-3px); }
+.card h4 { font: 600 18px var(--display); color: var(--white); }
+.card p { margin-top: 8px; font-size: 15px; color: var(--muted); }
+kbd { font: 500 13px var(--sans); padding: 2px 7px; border-radius: 6px; background: rgba(255,255,255,.08); border: 1px solid var(--line); color: var(--white); }
+
+/* FAQ */
+.faq { margin-top: 40px; display: grid; gap: 10px; max-width: 820px; }
+details { border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+summary { cursor: pointer; padding: 18px 22px; font: 600 17px var(--display); color: var(--white); list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: '+'; color: var(--muted); font-weight: 400; font-size: 22px; line-height: 1; transition: transform .25s; }
+details[open] summary::after { transform: rotate(45deg); }
+details p { padding: 0 22px 20px; }
+
+/* Dernier appel */
+.final { margin: 140px 0 0; padding: 80px 20px; text-align: center; border-top: 1px solid var(--line); background: radial-gradient(50% 80% at 50% 0%, rgba(143,153,255,.12), transparent 70%); }
+.final img { width: 72px; margin: 0 auto 22px; }
+.final .cta { margin-top: 28px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+footer { padding: 30px 0 40px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: space-between; }
+
+/* Apparition au défilement */
+.rise { opacity: 0; transform: translateY(28px); transition: opacity .9s ease, transform .9s cubic-bezier(.16,1,.3,1); }
+.rise.in { opacity: 1; transform: none; }
+
+@media (max-width: 860px) {
+  .nav nav { display: none; }
+  .nav .btn { margin-left: auto; }
+  .scene { transform: scale(.5); }
+  .copy { width: 340px; transform: translateX(-50%) scale(2); transform-origin: top center; }
+  .copy h1 { font-size: 44px; }
+  .copy .tag { font-size: 16px; }
+  .feature, .feature.flip { grid-template-columns: 1fr; gap: 26px; margin-top: 70px; }
+  .feature.flip .txt { order: 0; }
+  .grid { grid-template-columns: 1fr; }
+  section { padding-top: 90px; }
+  .shot { margin-top: -20px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 96 96"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22242f"/><stop offset="1" stop-color="#0f1016"/></linearGradient></defs><rect x="1" y="1" width="94" height="94" rx="26" fill="url(#lg)" stroke="rgba(255,255,255,.16)" stroke-width="1.5"/><path d="M36 24V70H66" fill="none" stroke="#f4f5f8" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle cx="66" cy="30" r="7" fill="#8f99ff"/></symbol>
+  <symbol id="dl" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="logo" href="#top"><img src="img/icon.png" alt="">Ludyssey</a>
+    <nav><a href="#fonctions">Fonctions</a><a href="#launchers">Launchers</a><a href="#faq">FAQ</a><a href="https://github.com/linor240/hangar">GitHub</a></nav>
+    <a class="btn main small dl" href="https://github.com/linor240/hangar/releases/latest">Télécharger</a>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero" id="hero">
+    <svg class="sky" id="sky" aria-hidden="true"></svg>
+    <div class="scene" id="scene">
+      <svg class="chart" viewBox="-400 -400 800 800" aria-hidden="true"><g class="rings" id="rings"></g></svg>
+      <svg class="route" id="route" viewBox="0 0 760 480" aria-hidden="true"></svg>
+      <svg class="mark" viewBox="0 0 96 96" aria-hidden="true"><use href="#logo"/></svg>
+      <div class="copy">
+        <h1 id="word" aria-label="Ludyssey"></h1>
+        <p class="tag">Ton odyssée de joueur. Steam, Epic, Riot et Xbox au même endroit, ton vrai temps de jeu et tes clips rangés par jeu.</p>
+        <div class="cta">
+          <a class="btn main dl" href="https://github.com/linor240/hangar/releases/latest"><svg><use href="#dl"/></svg>Télécharger pour Windows</a>
+          <a class="btn ghost" href="#fonctions">Voir ce qu'il fait</a>
+        </div>
+        <p class="meta"><span id="ver">Gratuit</span> · Windows 10 et 11 · aucun compte</p>
+      </div>
+    </div>
+    <div class="scroll-hint"></div>
+  </div>
+
+  <div class="wrap shot rise">
+    <div class="window"><img src="img/accueil.webp" alt="L'accueil de Ludyssey : le jeu sélectionné en grand, les jeux prêts à jouer, les récents et la collection" width="1440" height="900"></div>
+    <p class="caption">L'accueil : tes jeux prêts à jouer, tes récents, et toute ta collection triable par launcher, temps de jeu ou taille.</p>
+  </div>
+
+  <section id="fonctions">
+    <div class="wrap">
+      <div class="rise">
+        <p class="eyebrow">Ce que tes launchers ne font pas</p>
+        <h2>Une seule app pour toute ta vie de joueur.</h2>
+        <p class="lead">Ludyssey trouve tout seul ce qui est installé sur ton PC. Tu n'as rien à configurer.</p>
+      </div>
+
+      <div class="feature rise">
+        <div class="txt">
+          <p class="eyebrow">Clips</p>
+          <h3>Tes clips, rangés par jeu</h3>
+          <p>Fini de fouiller dans <em>Vidéos</em>. Ludyssey retrouve tes enregistrements et les classe par jeu, du plus récent au plus ancien.</p>
+          <ul>
+            <li><strong>NVIDIA ShadowPlay</strong>, <strong>Xbox Game Bar</strong>, <strong>AMD ReLive</strong>, <strong>Medal</strong> et <strong>Outplayed</strong></li>
+            <li>Un clic pour regarder, clic droit pour ouvrir le dossier</li>
+            <li>Tes clips aussi dans la fiche de chaque jeu</li>
+          </ul>
+        </div>
+        <div class="window"><img src="img/clips.webp" alt="L'onglet Clips, avec les vidéos rangées par jeu" loading="lazy" width="1440" height="900"></div>
+      </div>
+
+      <div class="feature flip rise">
+        <div class="txt">
+          <p class="eyebrow">Stockage</p>
+          <h3>Fais de la place, sans fouiller</h3>
+          <p>Ce que prennent tes jeux et tes clips sur chaque disque, et les jeux que tu n'as pas lancés depuis deux mois.</p>
+          <ul>
+            <li>Combien tu peux libérer, en un coup d'œil</li>
+            <li>« Désinstaller » passe par le launcher du jeu</li>
+            <li><strong>Ludyssey ne supprime jamais un fichier lui-même</strong></li>
+          </ul>
+        </div>
+        <div class="window"><img src="img/stockage.webp" alt="L'onglet Stockage, avec l'espace des disques et les jeux installés" loading="lazy" width="1440" height="900"></div>
+      </div>
+
+      <div class="feature rise">
+        <div class="txt">
+          <p class="eyebrow">Carnet</p>
+          <h3>Ton vrai temps de jeu</h3>
+          <p>Ludyssey compte le temps passé sur chaque jeu, <strong>quel que soit son launcher</strong>, et en fait un carnet.</p>
+          <ul>
+            <li>Ta semaine, ton mois, ton année</li>
+            <li>Tes records : plus longue partie, meilleure journée</li>
+            <li>Ton historique Steam repris dès le départ</li>
+          </ul>
+        </div>
+        <div class="window"><img src="img/stats.webp" alt="Le carnet de jeu, avec le temps par jour et par jeu" loading="lazy" width="1440" height="900"></div>
+      </div>
+
+      <div class="feature flip rise">
+        <div class="txt">
+          <p class="eyebrow">Bibliothèque</p>
+          <h3>Toute ta collection, enfin réunie</h3>
+          <p>Les jeux installés et ceux de tes bibliothèques, avec leurs jaquettes, filtrés par launcher en un clic. Tu ajoutes aussi tes propres jeux.</p>
+        </div>
+        <div class="window"><img src="img/bibliotheque.webp" alt="La bibliothèque, avec les jaquettes de tous les jeux" loading="lazy" width="1440" height="900"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="launchers">
+    <div class="wrap rise">
+      <p class="eyebrow">Compatible</p>
+      <h2>Tes launchers, détectés tout seuls.</h2>
+      <div class="launchers"><span>Steam</span><span>Epic Games</span><span>Riot Games</span><span>Xbox / Microsoft Store</span><span>Tes jeux à toi</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="rise">
+        <p class="eyebrow">Et aussi</p>
+        <h2>Les petits détails qui changent tout.</h2>
+      </div>
+      <div class="grid">
+        <div class="card rise"><h4>Lancement rapide</h4><p><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Espace</kbd> n'importe où dans Windows, tu tapes « val », Entrée : ton jeu se lance.</p></div>
+        <div class="card rise"><h4>Recherche qui s'allume</h4><p>Les jaquettes trouvées s'éclairent de leur couleur. Entrée sélectionne, Entrée encore lance.</p></div>
+        <div class="card rise"><h4>Mode jeu</h4><p>Pendant une partie, Windows passe en performances et les applis que tu choisis se ferment. Tout revient à la fin.</p></div>
+        <div class="card rise"><h4>Chaque semaine</h4><p>Les jeux gratuits Epic, les actus de tes jeux et les promos de ta liste de souhaits Steam.</p></div>
+        <div class="card rise"><h4>Mode canapé</h4><p>Plein écran et navigation à la manette, pour jouer depuis la télé.</p></div>
+        <div class="card rise"><h4>Discord et mises à jour</h4><p>Ton statut affiche le jeu en cours. Les nouvelles versions s'installent en un clic.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <div class="rise">
+        <p class="eyebrow">Questions</p>
+        <h2>Avant d'installer.</h2>
+      </div>
+      <div class="faq rise">
+        <details><summary>C'est gratuit ?</summary><p>Oui, entièrement. Pas de compte, pas de pub, pas d'abonnement. Le code est sur GitHub.</p></details>
+        <details><summary>Windows affiche un avertissement SmartScreen, c'est normal ?</summary><p>Oui. L'installeur n'est pas signé par un certificat payant, donc Windows ne le connaît pas encore. Clique sur « Informations complémentaires », puis « Exécuter quand même ».</p></details>
+        <details><summary>Est-ce que ça peut me faire bannir par un anti-cheat ?</summary><p>Non. Ludyssey ne touche jamais aux jeux : il lance le jeu par son launcher et regarde seulement la liste des programmes ouverts, comme le Gestionnaire des tâches.</p></details>
+        <details><summary>Où vont mes données ?</summary><p>Nulle part. Tes réglages, ton temps de jeu et tes jaquettes restent sur ton PC. Ludyssey ne contacte que des services publics (catalogue Steam, offres Epic, GitHub pour les mises à jour). Aucune télémétrie.</p></details>
+        <details><summary>J'avais Hangar, je fais comment ?</summary><p>Clique sur « Mettre à jour » dans l'app. Hangar devient Ludyssey et garde tes réglages, ton temps de jeu et tes jaquettes.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <div class="final rise">
+    <img src="img/icon.png" alt="">
+    <h2>Ton odyssée commence ici.</h2>
+    <p class="lead" style="margin-inline:auto">Installation en dix secondes. Tes jeux apparaissent tout seuls.</p>
+    <div class="cta">
+      <a class="btn main dl" href="https://github.com/linor240/hangar/releases/latest"><svg><use href="#dl"/></svg>Télécharger pour Windows</a>
+      <a class="btn ghost" href="https://github.com/linor240/hangar">Voir le code</a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Ludyssey, par L1NOR</span>
+    <span>Projet indépendant, sans lien avec Valve, Epic Games, Riot Games, NVIDIA, AMD, Medal ou Microsoft. Les visuels des jeux appartiennent à leurs éditeurs.</span>
+  </div>
+</footer>
+
+<script>
+// Barre du haut opaque après le héro
+const nav = document.getElementById('nav');
+addEventListener('scroll', () => nav.classList.toggle('solid', scrollY > 40), { passive: true });
+
+// Apparition au défilement
+const io = new IntersectionObserver((es) => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -10% 0px' });
+document.querySelectorAll('.rise').forEach(el => io.observe(el));
+
+// Lien direct vers l'installeur de la dernière version
+fetch('https://api.github.com/repos/linor240/hangar/releases/latest').then(r => r.ok ? r.json() : null).then(rel => {
+  const exe = rel?.assets?.find(a => /\.exe$/i.test(a.name));
+  if (!exe) return;
+  document.querySelectorAll('a.dl').forEach(a => a.href = exe.browser_download_url);
+  document.getElementById('ver').textContent = `Version ${rel.tag_name.replace(/^v/, '')} · gratuit · ${Math.round(exe.size / 1048576)} Mo`;
+}).catch(() => {});
+
+// L'ouverture : une comète relie les étoiles puis trace le L
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent?.appendChild(n); return n; };
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const sky = document.getElementById('sky');
+  for (let i = 0; i < 120; i++) el('circle', { cx: (rnd() * 100).toFixed(2) + '%', cy: (rnd() * 100).toFixed(2) + '%', r: (rnd() * 1.1 + .35).toFixed(2), style: `--tw:${(2 + rnd() * 3).toFixed(2)}s;--td:${(rnd() * 3).toFixed(2)}s;--o:${(.15 + rnd() * .45).toFixed(2)}` }, sky);
+  const rings = document.getElementById('rings');
+  el('circle', { r: 140, class: 'r1' }, rings); el('circle', { r: 230, class: 'r2' }, rings); el('circle', { r: 360, class: 'r3' }, rings);
+  const ticks = el('g', { class: 'ticks' }, rings);
+  for (let i = 0; i < 72; i++) { const a = i * 5 * Math.PI / 180, r2 = i % 6 ? 306 : 314; el('line', { x1: Math.cos(a) * 300, y1: Math.sin(a) * 300, x2: Math.cos(a) * r2, y2: Math.sin(a) * r2 }, ticks); }
+
+  const WAY = [[40, 412], [128, 360], [86, 268], [168, 182], [104, 84], [222, 12], [336, 60], [470, 4], [604, 52], [690, 164], [612, 274], [508, 228], [452, 118], [368, 144]];
+  const STARS = [0, 2, 4, 5, 7, 9, 10, 12];
+  const COL = ['#ff4655', '#5cc8ff', '#5ee39a', '#ffb35c', '#c78bff', '#ffd166', '#ff6b8b', '#8f99ff'];
+  let d = `M${WAY[0][0]} ${WAY[0][1]}`;
+  for (let i = 0; i < WAY.length - 1; i++) {
+    const a = WAY[i - 1] || WAY[i], b = WAY[i], c = WAY[i + 1], e = WAY[i + 2] || c;
+    d += ` C${b[0] + (c[0] - a[0]) / 6} ${b[1] + (c[1] - a[1]) / 6} ${c[0] - (e[0] - b[0]) / 6} ${c[1] - (e[1] - b[1]) / 6} ${c[0]} ${c[1]}`;
+  }
+  const route = document.getElementById('route');
+  const defs = el('defs', {}, route);
+  defs.innerHTML = '<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
+  const path = el('path', { class: 'path', d }, route);
+  const trail = el('path', { class: 'trail', d, filter: 'url(#glow)' }, route);
+  const stars = STARS.map((w, i) => { const g = el('g', { class: 'star', style: `--sc:${COL[i]};--d:${150 + i * 45}ms`, transform: `translate(${WAY[w][0]} ${WAY[w][1]})` }, route); el('circle', { class: 'halo', r: 14 }, g); el('circle', { class: 'core', r: 3.2 }, g); return g; });
+  const M = { x: 332, y: 120 };
+  const frame = el('rect', { class: 'frame', x: M.x + 1, y: M.y + 1, width: 94, height: 94, rx: 26 }, route);
+  const L = el('path', { class: 'Lpath', d: `M${M.x + 36} ${M.y + 24}V${M.y + 70}H${M.x + 66}` }, route);
+  const comet = el('circle', { r: 4.5, fill: '#fff', filter: 'url(#glow)' }, route);
+  document.getElementById('word').innerHTML = [...'Ludyssey'].map((c, i) => `<span style="--d:${i * 55}ms">${c}</span>`).join('');
+
+  const hero = document.getElementById('hero');
+  const total = path.getTotalLength(), lenL = L.getTotalLength(), lenF = frame.getTotalLength(), TRAIL = 120;
+  path.style.strokeDasharray = `${total} ${total}`; trail.style.strokeDasharray = `${TRAIL} ${total + TRAIL}`;
+  L.style.strokeDasharray = `${lenL} ${lenL}`; frame.style.strokeDasharray = `${lenF} ${lenF}`;
+  const at = STARS.map(w => { let best = 0, bd = 1e9; for (let l = 0; l <= total; l += 4) { const p = path.getPointAtLength(l); const dd = (p.x - WAY[w][0]) ** 2 + (p.y - WAY[w][1]) ** 2; if (dd < bd) { bd = dd; best = l; } } return best; });
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, out = t => 1 - Math.pow(1 - t, 3);
+  const k = (a, b, t) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+  const T = { route: [300, 1750], L: [1750, 2080], frame: [1980, 2300], mark: 2250, word: 2380 };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const t0 = performance.now();
+  const tick = (now) => {
+    const t = reduce ? 1e5 : now - t0;
+    const pos = ease(k(...T.route, t)) * total;
+    path.style.strokeDashoffset = total - pos;
+    trail.style.strokeDashoffset = -(pos - TRAIL);
+    trail.style.opacity = 1 - k(T.route[1] - 100, T.route[1] + 220, t);
+    stars.forEach((g, i) => g.classList.toggle('lit', pos >= at[i] - 2));
+    let cp = path.getPointAtLength(pos);
+    const l = ease(k(...T.L, t));
+    L.style.strokeDashoffset = lenL * (1 - l);
+    if (t >= T.L[0]) cp = L.getPointAtLength(lenL * l);
+    comet.setAttribute('cx', cp.x); comet.setAttribute('cy', cp.y);
+    comet.style.opacity = t < T.route[0] ? 0 : t > T.L[1] ? Math.max(0, 1 - (t - T.L[1]) / 200) : 1;
+    frame.style.strokeDashoffset = lenF * (1 - out(k(...T.frame, t)));
+    hero.classList.toggle('marked', t >= T.mark);
+    hero.classList.toggle('worded', t >= T.word);
+    if (t < T.word + 400) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

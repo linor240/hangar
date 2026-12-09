@@ -8,7 +8,7 @@
 
 Steam, Epic, Riot, Xbox et le reste, sans ouvrir cinq launchers. Gratuit, léger, tout reste sur ton PC.
 
-[**⤓ Télécharger pour Windows**](https://github.com/linor240/hangar/releases/latest) &nbsp;·&nbsp; Windows 10 / 11 &nbsp;·&nbsp; installation en 10 secondes
+[**⤓ Télécharger pour Windows**](https://github.com/linor240/hangar/releases/latest) &nbsp;·&nbsp; [Site](https://linor240.github.io/hangar/) &nbsp;·&nbsp; Windows 10 / 11 &nbsp;·&nbsp; installation en 10 secondes
 
 <br>
 
