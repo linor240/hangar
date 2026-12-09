@@ -1,22 +1,25 @@
-// Ouverture : le logo apparaît pendant le scan, puis rejoint sa place dans le rail
-// et l'interface se met en place. Au tout premier lancement : écran de bienvenue en trois étapes.
+// Ouverture : animation Motion (carte du ciel, comète, logo, nom) pendant le scan, puis le logo
+// rejoint sa place dans le rail et l'interface se met en place. Au tout premier lancement : bienvenue en trois étapes.
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 
 const Intro = {
   async boot(ready) {
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = localStorage.getItem('hangar.reduceMotion') === '1';
+    document.body.classList.toggle('reduce-motion', reduce);
+    const boot = $('#boot');
+    const anim = reduce ? (Motion.build(boot), boot.classList.add('play', 'marked', 'worded'), Promise.resolve()) : Motion.play(boot);
     // On attend le premier scan (12 s au plus) : l'écran de bienvenue a besoin des vrais chiffres
-    await Promise.race([Promise.all([ready, wait(reduce ? 0 : 1250)]), wait(12000)]);
-    const boot = $('#boot'), mark = $('#boot-mark'), brand = $('.brand');
+    await Promise.race([Promise.all([ready, anim]), wait(12000)]);
+    const mark = $('#boot-mark'), brand = $('.brand');
     const a = mark.getBoundingClientRect(), b = brand.getBoundingClientRect();
     const welcome = (H.settings && !H.settings.welcomed) || new URLSearchParams(location.hash.slice(1)).has('welcome');
     if (!reduce && !welcome) {
-      mark.animate([{ transform: 'none', borderRadius: '26px' },
-        { transform: `translate(${b.left + b.width / 2 - (a.left + a.width / 2)}px, ${b.top + b.height / 2 - (a.top + a.height / 2)}px) scale(${b.width / a.width})`, borderRadius: '30px' }],
-      { duration: 750, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards' });
+      mark.animate([{ transform: 'none' },
+        { transform: `translate(${b.left + b.width / 2 - (a.left + a.width / 2)}px, ${b.top + b.height / 2 - (a.top + a.height / 2)}px) scale(${b.width / a.width})` }],
+      { duration: 800, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards' });
     }
     boot.classList.add('out', welcome ? 'to-welcome' : 'to-app');
-    await wait(reduce ? 0 : welcome ? 350 : 420);
+    await wait(reduce ? 0 : welcome ? 450 : 480);
     if (welcome) return this.welcome(() => this.reveal(boot));
     this.reveal(boot);
   },
@@ -64,9 +67,9 @@ const Intro = {
     const games = visible().filter(g => !g.tool);
     const hours = Math.round(games.reduce((s, g) => s + Math.max(totalFor(g.id), g.playtime || 0), 0) / 3600);
     this.scanTotals = { games: games.length, hours, delay: 300 + src.length * 260 };
-    return `<div class="wel-mark">H</div>
-      <h1>Bienvenue dans Hangar</h1>
-      <p class="lead">Tous tes jeux, de tous tes launchers, au même endroit. Hangar vient de regarder ce qui est installé sur ce PC.</p>
+    return `<div class="wel-mark"><svg viewBox="0 0 96 96"><use href="#logo"/></svg></div>
+      <h1>Bienvenue dans Ludyssey</h1>
+      <p class="lead">Tous tes jeux, de tous tes launchers, au même endroit. Ludyssey vient de regarder ce qui est installé sur ce PC.</p>
       <ul class="wel-scan">${lines}</ul>
       <div class="wel-total" style="--d:${this.scanTotals.delay}ms"><b data-count="${games.length}">0</b> jeux trouvés<i></i><b data-count="${hours}">0</b> h de jeu au compteur</div>
       <div class="wel-actions"><button class="btn-play" data-next>Continuer</button></div>`;
@@ -86,8 +89,8 @@ const Intro = {
     const c = Clips.data.clips;
     const byGame = new Set(c.map(x => Clips.groupKey(x))).size;
     const head = c.length
-      ? `<h1>${c.length} clips retrouvés</h1><p class="lead">Rangés par jeu, sur ${byGame} jeu${byGame > 1 ? 'x' : ''}. Hangar les a trouvés dans : ${Clips.data.sources.map(s => esc(s.app)).join(', ')}. Ils sont dans l'onglet Clips et dans la fiche de chaque jeu.</p>`
-      : `<h1>Tes clips, rangés par jeu</h1><p class="lead">Hangar cherche les vidéos de la Xbox Game Bar, de NVIDIA, d'AMD, de Medal et d'Outplayed. Il n'en a pas trouvé : si tu ranges tes clips ailleurs, indique le dossier.</p>`;
+      ? `<h1>${c.length} clips retrouvés</h1><p class="lead">Rangés par jeu, sur ${byGame} jeu${byGame > 1 ? 'x' : ''}. Ludyssey les a trouvés dans : ${Clips.data.sources.map(s => esc(s.app)).join(', ')}. Ils sont dans l'onglet Clips et dans la fiche de chaque jeu.</p>`
+      : `<h1>Tes clips, rangés par jeu</h1><p class="lead">Ludyssey cherche les vidéos de la Xbox Game Bar, de NVIDIA, d'AMD, de Medal et d'Outplayed. Il n'en a pas trouvé : si tu ranges tes clips ailleurs, indique le dossier.</p>`;
     const wrap = document.createElement('div');
     wrap.className = 'wel-clips';
     c.slice(0, 3).forEach(x => wrap.append(Clips.tile(x)));
@@ -100,7 +103,7 @@ const Intro = {
     const t = (name, title, sub) => `<label class="wel-toggle"><input type="checkbox" name="${name}" ${this.choice[name] ? 'checked' : ''}><span><b>${title}</b><small>${sub}</small></span></label>`;
     return `<h1>Deux réglages, et c'est parti</h1>
       <p class="lead">Tu pourras tout changer plus tard dans les réglages.</p>
-      ${t('autostart', 'Démarrer Hangar avec Windows', 'Discret, dans la barre des tâches. C\'est ce qui permet de compter ton temps de jeu même quand tu lances un jeu depuis Steam.')}
+      ${t('autostart', 'Démarrer Ludyssey avec Windows', 'Discret, dans la barre des tâches. C\'est ce qui permet de compter ton temps de jeu même quand tu lances un jeu depuis Steam.')}
       ${t('gameMode', 'Mode jeu', 'Pendant une partie : plan d\'alimentation performances, et les applis de ton choix fermées. Tout revient comme avant après.')}
       ${hk ? `<p class="wel-tip"><kbd>${esc(hk)}</kbd> ouvre le lancement rapide depuis n'importe où dans Windows.</p>` : ''}
       <div class="wel-actions"><button class="btn-play" id="wel-go">C'est parti</button></div>`;

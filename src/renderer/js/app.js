@@ -60,11 +60,11 @@ const App = {
     b.className = 'update ' + u.state;
     $('.u-label', b).textContent = { available: 'Mettre à jour', downloading: `${u.percent || 0} %`, ready: 'Redémarrer' }[u.state] || '';
     b.title = {
-      available: `Hangar ${u.version} est disponible — clique pour télécharger`,
-      ready: `Hangar ${u.version} est prêt — clique pour redémarrer`,
+      available: `Ludyssey ${u.version} est disponible — clique pour télécharger`,
+      ready: `Ludyssey ${u.version} est prêt — clique pour redémarrer`,
       error: u.error,
-      uptodate: `Hangar ${u.current} est à jour`,
-    }[u.state] || `Hangar ${u.current} — vérifier les mises à jour`;
+      uptodate: `Ludyssey ${u.current} est à jour`,
+    }[u.state] || `Ludyssey ${u.current} — vérifier les mises à jour`;
   },
   async checkUpdate(silent) {
     this.upd.state = 'checking'; this.renderUpdate();
@@ -72,7 +72,7 @@ const App = {
     if (silent && this.upd.state === 'error') this.upd.state = 'idle';
     if (silent && this.upd.state === 'uptodate') this.upd.state = 'idle';
     this.renderUpdate();
-    if (this.upd.state === 'available' && silent) toast(`Hangar ${this.upd.version} est disponible — bouton « Mettre à jour » en bas à gauche`, 5000);
+    if (this.upd.state === 'available' && silent) toast(`Ludyssey ${this.upd.version} est disponible — bouton « Mettre à jour » en bas à gauche`, 5000);
   },
 
   init() {
@@ -95,7 +95,7 @@ const App = {
       if (u.state === 'available') {
         u.state = 'downloading'; u.percent = 0; this.renderUpdate();
         try { await api.downloadUpdate(); } catch (e) { u.state = 'error'; u.error = String(e.message || e); this.renderUpdate(); }
-      } else if (u.state === 'ready') { toast('Installation, Hangar redémarre…'); api.installUpdate(); }
+      } else if (u.state === 'ready') { toast('Installation, Ludyssey redémarre…'); api.installUpdate(); }
       else if (!['checking', 'downloading', 'dev'].includes(u.state)) this.checkUpdate(false);
     };
     api.onUpdateStatus((s) => { Object.assign(this.upd, s); this.renderUpdate(); });

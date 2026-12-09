@@ -36,8 +36,8 @@ const Stats = {
     </div>`;
 
     const right = total ? `<div class="block"><h2>${this.period <= 30 ? 'Par jour' : 'Par mois'}<small>heures de jeu</small></h2><div class="chart${animate ? ' grow' : ''}" id="chart-days"></div></div>`
-      : `<div class="stats-empty"><b>Le carnet se remplit tout seul</b>Hangar compte le temps passé sur chaque jeu, qu'il soit lancé depuis Hangar, Steam, Riot ou Epic. Joue une partie et reviens ici.</div>`;
-    const steam = steamTop.length ? `<div class="block"><h2>Depuis toujours sur Steam<small>compteur de Steam, avant Hangar</small></h2>
+      : `<div class="stats-empty"><b>Le carnet se remplit tout seul</b>Ludyssey compte le temps passé sur chaque jeu, qu'il soit lancé depuis Ludyssey, Steam, Riot ou Epic. Joue une partie et reviens ici.</div>`;
+    const steam = steamTop.length ? `<div class="block"><h2>Depuis toujours sur Steam<small>compteur de Steam, avant Ludyssey</small></h2>
       <div class="toplist">${steamTop.map((g, i) => `<button class="top-row" data-id="${esc(g.id)}">${g.art?.cover ? `<img src="${esc(img(g.art.cover))}" alt="">` : '<div class="ph"></div>'}
         <div style="min-width:0"><div class="t">${esc(g.title)}</div><div class="track"><div class="fill" style="width:${(g.playtime / steamTop[0].playtime) * 100}%;animation-delay:${animate ? i * 50 : 0}ms${animate ? '' : ';animation:none'}"></div></div></div>
         <span class="v">${fmtDur(g.playtime, true)}</span></button>`).join('')}</div></div>` : '';

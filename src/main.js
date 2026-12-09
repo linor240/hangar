@@ -95,7 +95,7 @@ async function scanAll() {
   lastSources = sources;
   tracker?.setGames(lastGames);
   refreshTray();
-  // Gardé sur le disque : au prochain lancement, Hangar s'ouvre tout de suite avec ce scan, puis rescanne
+  // Gardé sur le disque : au prochain lancement, Ludyssey s'ouvre tout de suite avec ce scan, puis rescanne
   fs.promises.writeFile(userFile('games-cache.json'), JSON.stringify({ games: lastGames, sources: lastSources, steamid })).catch(() => {});
   return payload();
 }
@@ -169,7 +169,7 @@ function createWindow(show = true) {
     ...(process.env.HANGAR_OFFSCREEN ? { x: -3200, y: 0 } : {}), // démo enregistrée hors écran
     show: false,
     backgroundColor: '#15120e',
-    title: 'Hangar',
+    title: 'Ludyssey',
     icon: ICON,
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#00000000', symbolColor: '#efe6d4', height: 60 },
@@ -240,18 +240,18 @@ function refreshTray() {
   const recent = lastGames.filter(g => g.installed && !config.hidden.includes(g.id))
     .map(decorate).sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0)).slice(0, 6);
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Ouvrir Hangar', click: showMain },
+    { label: 'Ouvrir Ludyssey', click: showMain },
     { label: `Lancement rapide${config.hotkey ? '  (' + config.hotkey + ')' : ''}`, click: toggleQuick },
     { type: 'separator' },
     ...(recent.length ? [{ label: 'Jouer à…', enabled: false }, ...recent.map(g => ({ label: g.title, click: () => launch(g.id).catch(() => {}) }))] : []),
     { type: 'separator' },
-    { label: 'Quitter Hangar', click: () => { quitting = true; app.quit(); } },
+    { label: 'Quitter Ludyssey', click: () => { quitting = true; app.quit(); } },
   ]));
 }
 
 function createTray() {
   tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }));
-  tray.setToolTip('Hangar');
+  tray.setToolTip('Ludyssey');
   tray.on('click', showMain);
   refreshTray();
 }
@@ -263,6 +263,15 @@ function applyAutostart() {
 
 // ---------- Démarrage ----------
 if (process.env.HANGAR_USERDATA) app.setPath('userData', process.env.HANGAR_USERDATA); // profil de test séparé
+else {
+  // L'app s'appelait Hangar : au premier lancement de Ludyssey, on reprend ses données (réglages, temps de jeu, jaquettes)
+  const cur = app.getPath('userData'), old = path.join(app.getPath('appData'), 'Hangar');
+  try {
+    if (old.toLowerCase() !== cur.toLowerCase() && fs.existsSync(path.join(old, 'hangar.json')) && !fs.existsSync(path.join(cur, 'hangar.json'))) {
+      fs.cpSync(old, cur, { recursive: true, filter: (src) => !/[\\/](Cache|Code Cache|GPUCache|DawnCache|blob_storage|Crashpad)([\\/]|$)/i.test(src) });
+    }
+  } catch {}
+}
 if (process.env.HANGAR_OFFSCREEN) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', showMain);
@@ -454,7 +463,7 @@ app.whenReady().then(() => {
     }
     return out;
   });
-  // Désinstaller passe toujours par le launcher du jeu (ou les paramètres Windows) : Hangar ne supprime rien lui-même
+  // Désinstaller passe toujours par le launcher du jeu (ou les paramètres Windows) : Ludyssey ne supprime rien lui-même
   ipcMain.handle('uninstall', (_e, id) => {
     const g = find(id);
     if (!g) return '';

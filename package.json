@@ -16,11 +16,11 @@
   "dependencies": {
     "electron-updater": "^6.8.11"
   },
-  "productName": "Hangar",
+  "productName": "Ludyssey",
   "author": "L1NOR",
   "build": {
     "appId": "com.l1nor.hangar",
-    "productName": "Hangar",
+    "productName": "Ludyssey",
     "directories": {
       "output": "dist"
     },
@@ -38,8 +38,8 @@
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "artifactName": "Hangar-Setup-${version}.exe",
-      "shortcutName": "Hangar",
+      "artifactName": "Ludyssey-Setup-${version}.exe",
+      "shortcutName": "Ludyssey",
       "createDesktopShortcut": true,
       "deleteAppDataOnUninstall": false
     },

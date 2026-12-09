@@ -7,6 +7,7 @@ const Settings = {
     $('#set-autostart').checked = !!s.autostart;
     $('#set-tray').checked = !!s.closeToTray;
     $('#set-minimize').checked = !!s.minimizeOnLaunch;
+    $('#set-motion').checked = localStorage.getItem('hangar.reduceMotion') === '1';
     this.hotkey = s.hotkey || '';
     $('#set-hotkey').value = this.hotkey || 'Désactivé';
     $('#set-gm').checked = !!s.gameMode?.enabled;
@@ -26,6 +27,9 @@ const Settings = {
   },
 
   async save() {
+    // Préférence d'affichage, gardée dans l'interface : Windows « effets d'animation » désactivés ne coupe plus tout
+    localStorage.setItem('hangar.reduceMotion', $('#set-motion').checked ? '1' : '0');
+    document.body.classList.toggle('reduce-motion', $('#set-motion').checked);
     const before = H.settings.steamApiKey;
     const r = await api.saveSettings({
       autostart: $('#set-autostart').checked,

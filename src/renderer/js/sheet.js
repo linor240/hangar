@@ -36,7 +36,7 @@ function renderSheet() {
       <button class="btn-icon${g.favorite ? ' on' : ''}" id="sheet-fav" title="Favori">${ico('star')}</button>
     </div>
     <div class="facts">
-      ${fact('Avec Hangar', total ? fmtDur(total) : '—', sess.length ? `${sess.length} session${sess.length > 1 ? 's' : ''}${longest ? ` · record ${fmtDur(longest)}` : ''}` : 'pas encore de session')}
+      ${fact('Avec Ludyssey', total ? fmtDur(total) : '—', sess.length ? `${sess.length} session${sess.length > 1 ? 's' : ''}${longest ? ` · record ${fmtDur(longest)}` : ''}` : 'pas encore de session')}
       ${fact('Cette semaine', week ? fmtDur(week) : '—')}
       ${g.source === 'steam' ? fact('Compteur Steam', g.playtime ? fmtDur(g.playtime, true) : '—') : ''}
       ${fact('Dernière partie', g.lastPlayed ? fmtAgo(g.lastPlayed) : '—')}
@@ -49,7 +49,7 @@ function renderSheet() {
       <button class="btn-text" data-act="cover">${ico('image')}Changer la jaquette</button>
       ${g.source === 'custom' ? `<button class="btn-text" data-act="rename">${ico('pen')}Renommer</button>` : ''}
       <button class="btn-text" data-act="hide">${ico('eye')}${g.hidden ? 'Ne plus masquer' : 'Masquer'}</button>
-      ${g.source === 'custom' ? `<button class="btn-text danger" data-act="remove">${ico('trash')}Retirer de Hangar</button>` : ''}
+      ${g.source === 'custom' ? `<button class="btn-text danger" data-act="remove">${ico('trash')}Retirer de Ludyssey</button>` : ''}
     </div>`;
   const t = $('#sheet-body .title');
   t.style.setProperty('--ts', (g.title.length > 22 ? 40 : g.title.length > 14 ? 48 : 58) + 'px');

@@ -1,5 +1,5 @@
 // Stockage : ce que tes jeux prennent sur chaque disque, et ceux qui dorment depuis longtemps.
-// Hangar ne supprime rien lui-même : « Désinstaller » passe par le launcher du jeu.
+// Ludyssey ne supprime rien lui-même : « Désinstaller » passe par le launcher du jeu.
 const Storage = {
   drives: [],
   IDLE_DAYS: 60,
@@ -57,7 +57,7 @@ const Storage = {
         <h2>Tous tes jeux installés<small>du plus lourd au plus léger</small></h2>
         <div class="slist">${all.map(row).join('')}</div>
       </div>
-      <p class="storage-note">« Désinstaller » ouvre le launcher du jeu (ou les paramètres Windows) : c'est lui qui désinstalle, Hangar ne supprime aucun fichier.</p>`;
+      <p class="storage-note">« Désinstaller » ouvre le launcher du jeu (ou les paramètres Windows) : c'est lui qui désinstalle, Ludyssey ne supprime aucun fichier.</p>`;
     const sc = $('#st-clips', box);
     if (sc) sc.onclick = () => Clips.open();
     for (const r of $$('.srow', box)) {

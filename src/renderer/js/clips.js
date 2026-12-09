@@ -89,7 +89,7 @@ const Clips = {
     const box = $('#clips');
     if (!all.length) {
       box.innerHTML = `<div class="clips-empty"><b>Aucun clip trouvé</b>
-        <p>Hangar regarde dans les dossiers de la Xbox Game Bar, de NVIDIA, d'AMD, de Medal et d'Outplayed. Si tu ranges tes clips ailleurs, ajoute le dossier : ils seront classés par jeu automatiquement.</p>
+        <p>Ludyssey regarde dans les dossiers de la Xbox Game Bar, de NVIDIA, d'AMD, de Medal et d'Outplayed. Si tu ranges tes clips ailleurs, ajoute le dossier : ils seront classés par jeu automatiquement.</p>
         <button class="btn-play" id="clips-add">Ajouter un dossier de clips</button></div>`;
       $('#clips-add').onclick = () => this.addDir();
       return;

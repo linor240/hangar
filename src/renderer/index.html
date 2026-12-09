@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' hangar: https: data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'">
-  <title>Hangar</title>
+  <title>Ludyssey</title>
   <link rel="stylesheet" href="fonts/fonts.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="booting">
-  <div class="boot" id="boot" aria-hidden="true"><div class="boot-mark" id="boot-mark">H</div><div class="boot-word">Hangar</div></div>
+  <div class="boot" id="boot" aria-hidden="true"></div>
   <div class="welcome" id="welcome" hidden><div class="wel-card" id="wel-card"></div></div>
   <!-- Icônes dessinées (trait 1,6, grille de 20) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -37,6 +37,7 @@
       <symbol id="i-film" viewBox="0 0 20 20"><rect x="2.5" y="4" width="15" height="12" rx="2"/><path d="m8.5 7.6 4 2.4-4 2.4z" fill="currentColor"/></symbol>
       <symbol id="i-disk" viewBox="0 0 20 20"><rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M5.5 12h5"/><circle cx="14" cy="12" r=".6" fill="currentColor"/></symbol>
       <symbol id="i-check" viewBox="0 0 20 20"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></symbol>
+      <symbol id="logo" viewBox="0 0 96 96"><defs><linearGradient id="logo-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22242f"/><stop offset="1" stop-color="#0f1016"/></linearGradient></defs><rect x="1" y="1" width="94" height="94" rx="26" fill="url(#logo-bg)" stroke="rgba(255,255,255,.16)" stroke-width="1.5"/><path d="M36 24V70H66" fill="none" stroke="#f4f5f8" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle class="logo-star" cx="66" cy="30" r="7" fill="#8f99ff"/></symbol>
       <symbol id="i-info" viewBox="0 0 20 20"><rect x="4" y="2.5" width="12" height="15" rx="1"/><path d="M7 7h6M7 10h6M7 13h3.5"/></symbol>
     </defs>
   </svg>
@@ -49,7 +50,7 @@
   </div>
 
   <aside class="rail">
-    <div class="brand" title="Hangar">H</div>
+    <div class="brand" title="Ludyssey"><svg viewBox="0 0 96 96"><use href="#logo"/></svg></div>
     <nav class="nav" aria-label="Navigation"><span class="nav-ind" id="nav-ind"></span>
       <button data-view="home" class="active" title="Accueil (1)"><svg class="ic"><use href="#i-home"/></svg></button>
       <button data-view="library" title="Bibliothèque (2)"><svg class="ic"><use href="#i-grid"/></svg></button>
@@ -224,9 +225,10 @@
       </div>
 
       <div class="set-page" data-page="general">
-        <label class="row"><input id="set-autostart" type="checkbox"> Démarrer Hangar avec Windows <small>(discret, dans la barre des tâches)</small></label>
-        <label class="row"><input id="set-tray" type="checkbox"> La croix réduit Hangar dans la barre des tâches</label>
-        <label class="row"><input id="set-minimize" type="checkbox"> Réduire Hangar quand un jeu se lance</label>
+        <label class="row"><input id="set-autostart" type="checkbox"> Démarrer Ludyssey avec Windows <small>(discret, dans la barre des tâches)</small></label>
+        <label class="row"><input id="set-tray" type="checkbox"> La croix réduit Ludyssey dans la barre des tâches</label>
+        <label class="row"><input id="set-minimize" type="checkbox"> Réduire Ludyssey quand un jeu se lance</label>
+        <label class="row"><input id="set-motion" type="checkbox"> Réduire les animations <small>(ouverture et transitions plus sobres)</small></label>
         <label>Raccourci du lancement rapide
           <input id="set-hotkey" type="text" readonly placeholder="Clique puis tape ta combinaison">
           <small>Clique dans le champ et appuie sur la combinaison voulue. Retour arrière pour désactiver.</small>
@@ -235,7 +237,7 @@
 
       <div class="set-page" data-page="gamemode" hidden>
         <label class="row"><input id="set-gm" type="checkbox"> Activer le mode jeu</label>
-        <p class="small muted">Quand un jeu tourne, Hangar passe Windows en plan d'alimentation performances et ferme les applis ci-dessous. Tout revient comme avant quand tu quittes le jeu.</p>
+        <p class="small muted">Quand un jeu tourne, Ludyssey passe Windows en plan d'alimentation performances et ferme les applis ci-dessous. Tout revient comme avant quand tu quittes le jeu.</p>
         <label class="row"><input id="set-gm-power" type="checkbox"> Plan « Performances élevées »</label>
         <label>Applis à fermer pendant la partie <small>(un nom d'exe par ligne, ex. chrome, OneDrive)</small>
           <textarea id="set-gm-apps" rows="4" spellcheck="false"></textarea>
@@ -246,7 +248,7 @@
         <label>Clé API Web Steam <small>Facultatif : liste exacte de tous tes jeux Steam. À créer sur steamcommunity.com/dev/apikey</small>
           <input id="set-steamkey" type="password" placeholder="Clé API Steam">
         </label>
-        <label>Discord Rich Presence <small>Colle l'Application ID d'une appli créée sur discord.com/developers (nomme-la « Hangar »). Vide = désactivé.</small>
+        <label>Discord Rich Presence <small>Colle l'Application ID d'une appli créée sur discord.com/developers (nomme-la « Ludyssey »). Vide = désactivé.</small>
           <input id="set-discord" type="text" placeholder="Application ID Discord" spellcheck="false">
         </label>
         <div id="set-sources" class="sources-status"></div>
@@ -266,6 +268,7 @@
   <script src="js/gamepad.js"></script>
   <script src="js/clips.js"></script>
   <script src="js/storage.js"></script>
+  <script src="js/motion.js"></script>
   <script src="js/intro.js"></script>
   <script src="js/app.js"></script>
 </body>

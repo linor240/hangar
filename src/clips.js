@@ -1,4 +1,4 @@
-// Clips : Hangar retrouve les vidéos enregistrées par les outils de capture courants
+// Clips : Ludyssey retrouve les vidéos enregistrées par les outils de capture courants
 // (Xbox Game Bar, NVIDIA, AMD, Medal, Outplayed, OBS…) et les range par jeu.
 const fs = require('fs');
 const path = require('path');

@@ -58,7 +58,7 @@ const Mail = {
     const db = $('#deals');
     if (!deals) db.innerHTML = '<div class="panel-note">Liste de souhaits Steam introuvable.</div>';
     else if (deals.private) db.innerHTML = '<div class="panel-note">Ta liste de souhaits Steam est privée. Pour voir ses promos ici : Steam → Profil → Modifier le profil → Paramètres de confidentialité → « Détails du jeu » en Public.</div>';
-    else if (!deals.items.length) db.innerHTML = '<div class="panel-note">Aucun jeu de ta liste de souhaits n\'est en promo. Hangar vérifie plusieurs fois par jour.</div>';
+    else if (!deals.items.length) db.innerHTML = '<div class="panel-note">Aucun jeu de ta liste de souhaits n\'est en promo. Ludyssey vérifie plusieurs fois par jour.</div>';
     else db.innerHTML = deals.items.slice(0, 8).map(d => `
       <button class="deal" data-url="${esc(d.url)}"><img src="${esc(d.image)}" alt=""><div><div class="t">${esc(d.title || 'Jeu Steam')}</div><div class="p"><s>${esc(d.initial)}</s> → <b>${esc(d.final)}</b></div></div><span class="pct">-${d.discount}%</span></button>`).join('');
     $$('[data-url]', $('#mail')).forEach(b => b.onclick = () => api.openUrl(b.dataset.url));

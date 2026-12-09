@@ -261,7 +261,7 @@ function openMenu(g, x, y) {
     '-',
     g.source === 'custom' ? ['Renommer…', () => renameCustom(g)] : null,
     [g.hidden ? 'Ne plus masquer' : 'Masquer ce jeu', () => toggleList('hidden', g)],
-    g.source === 'custom' ? ['Retirer de Hangar', async () => { await api.removeCustom(g.id); await refresh(); }, 'danger'] : null,
+    g.source === 'custom' ? ['Retirer de Ludyssey', async () => { await api.removeCustom(g.id); await refresh(); }, 'danger'] : null,
   ].filter(Boolean);
   menuAt(items, x, y);
 }
@@ -306,7 +306,7 @@ async function refresh(full = true) {
   H.settings = r.settings;
   H.running = st.running;
   H.sessions = st.sessions;
-  // La dernière partie tient compte des sessions suivies par Hangar
+  // La dernière partie tient compte des sessions suivies par Ludyssey
   const last = new Map();
   for (const s of H.sessions) last.set(s.id, Math.max(last.get(s.id) || 0, s.end));
   for (const g of H.games) g.lastPlayed = Math.max(g.lastPlayed || 0, last.get(g.id) || 0);

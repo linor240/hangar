@@ -57,7 +57,7 @@ class DiscordPresence {
     const img = [game.art?.header, game.art?.cover].find(u => /^https:/.test(u || ''));
     this.send({
       details: game.title,
-      state: 'Lancé depuis Hangar',
+      state: 'Lancé depuis Ludyssey',
       timestamps: { start: startSec * 1000 },
       assets: img ? { large_image: img, large_text: game.title } : undefined,
       instance: false,

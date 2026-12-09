@@ -233,11 +233,11 @@ const Home = {
   blurb(g, live) {
     const label = SOURCE_META[g.source].label;
     const total = totalFor(g.id);
-    if (live) return `Partie en cours depuis ${fmtDur(now() - live.start)}. Hangar compte le temps pour toi.`;
+    if (live) return `Partie en cours depuis ${fmtDur(now() - live.start)}. Ludyssey compte le temps pour toi.`;
     if (!g.installed) return `Dans ta bibliothèque ${esc(label)}, pas installé sur ce PC.${g.playtime ? ` ${fmtDur(g.playtime, true)} au compteur.` : ''} « Installer » ouvre ${esc(label)}.`;
-    if (total) return `Lancé depuis ${esc(label)}. Hangar compte ${fmtDur(total)} de jeu, quel que soit le launcher.`;
-    if (g.playtime) return `${fmtDur(g.playtime, true)} au compteur de Steam. Pas encore lancé depuis Hangar.`;
-    return `Installé via ${esc(label)}. Jamais lancé depuis Hangar.`;
+    if (total) return `Lancé depuis ${esc(label)}. Ludyssey compte ${fmtDur(total)} de jeu, quel que soit le launcher.`;
+    if (g.playtime) return `${fmtDur(g.playtime, true)} au compteur de Steam. Pas encore lancé depuis Ludyssey.`;
+    return `Installé via ${esc(label)}. Jamais lancé depuis Ludyssey.`;
   },
 
   play(g) {
@@ -449,7 +449,7 @@ const Home = {
     this.renderSort();
   },
 
-  // Taille des jeux installés que le launcher ne donne pas : Hangar mesure le dossier
+  // Taille des jeux installés que le launcher ne donne pas : Ludyssey mesure le dossier
   sizes: {},
   measureSizes() {
     for (const g of H.games) {
