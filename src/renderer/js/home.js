@@ -9,14 +9,63 @@ const Home = {
   firstTicket: true,
   scroll: { x: 0, tx: 0, running: false },
 
-  shelfGames() {
+  sortKey: localStorage.getItem('hangar.shelfSort') || 'ready',
+  SORTS: [['ready', 'Prêts à jouer'], ['source', 'Launcher'], ['time', 'Temps de jeu'], ['size', 'Taille'], ['az', 'A – Z']],
+  rawQ: '',
+
+  hours(g) { return Math.max(totalFor(g.id), g.playtime || 0); },
+
+  // Les rayons : la collection découpée selon le tri choisi
+  groups() {
     const pool = visible().filter(g => !g.tool);
     const az = (a, b) => a.title.localeCompare(b.title, 'fr', { sensitivity: 'base' });
-    const installed = pool.filter(g => g.installed).sort((a, b) => (isRunning(b.id) - isRunning(a.id)) || (b.lastPlayed || 0) - (a.lastPlayed || 0) || az(a, b));
-    const library = pool.filter(g => !g.installed).sort((a, b) => (b.favorite - a.favorite) || (b.lastPlayed || 0) - (a.lastPlayed || 0) || az(a, b));
-    return { installed, library, all: installed.concat(library) };
+    const recent = (a, b) => (isRunning(b.id) - isRunning(a.id)) || (b.lastPlayed || 0) - (a.lastPlayed || 0) || az(a, b);
+    const bucket = (list, rules, by) => rules.map(([label, test]) => ({ label, games: list.filter(test).sort(by) }));
+    const k = this.sortKey;
+    let out;
+    if (k === 'source') {
+      out = Object.keys(SOURCE_META).map(s => ({ label: SOURCE_META[s].label,
+        games: pool.filter(g => g.source === s).sort((a, b) => (b.installed - a.installed) || this.hours(b) - this.hours(a) || az(a, b)) }));
+    } else if (k === 'time') {
+      const H1 = 3600, t = (g) => this.hours(g);
+      out = bucket(pool, [
+        ['Plus de 100 h', g => t(g) >= 100 * H1], ['10 à 100 h', g => t(g) >= 10 * H1 && t(g) < 100 * H1],
+        ['1 à 10 h', g => t(g) >= H1 && t(g) < 10 * H1], ['Moins d\'une heure', g => t(g) > 0 && t(g) < H1], ['Jamais lancé', g => !t(g)],
+      ], (a, b) => t(b) - t(a) || az(a, b));
+    } else if (k === 'size') {
+      const G = 1024 ** 3;
+      out = bucket(pool, [
+        ['50 Go et plus', g => g.installed && g.size >= 50 * G], ['10 à 50 Go', g => g.installed && g.size >= 10 * G && g.size < 50 * G],
+        ['Moins de 10 Go', g => g.installed && g.size > 0 && g.size < 10 * G], ['Taille inconnue', g => g.installed && !g.size], ['Pas installés', g => !g.installed],
+      ], (a, b) => (b.size || 0) - (a.size || 0) || az(a, b));
+    } else if (k === 'az') {
+      const first = (g) => { const ch = norm(g.title).replace(/^(the|le|la|les)\s+/, '')[0] || '#'; return /[a-z]/.test(ch) ? ch.toUpperCase() : '0–9'; };
+      const map = new Map();
+      for (const g of pool.slice().sort(az)) { const l = first(g); if (!map.has(l)) map.set(l, []); map.get(l).push(g); }
+      out = [...map].sort((a, b) => (a[0] === '0–9') - (b[0] === '0–9') || a[0].localeCompare(b[0])).map(([label, games]) => ({ label, games }));
+    } else {
+      out = [{ label: 'Installés', games: pool.filter(g => g.installed).sort(recent) },
+        { label: 'Dans tes bibliothèques', games: pool.filter(g => !g.installed).sort((a, b) => (b.favorite - a.favorite) || recent(a, b)) }];
+    }
+    return out.filter(gr => gr.games.length);
   },
 
+  shelfGames() {
+    const all = this.groups().flatMap(gr => gr.games);
+    return { all };
+  },
+
+  setSort(k) {
+    if (k === this.sortKey) return;
+    this.sortKey = k;
+    localStorage.setItem('hangar.shelfSort', k);
+    this.renderSort();
+    this.renderShelf(true);
+  },
+  renderSort() {
+    $('#shelf-sort').innerHTML = this.SORTS.map(([k, l]) => `<button data-sort="${k}" class="${k === this.sortKey ? 'on' : ''}">${l}</button>`).join('');
+    $$('#shelf-sort button').forEach(b => b.onclick = () => this.setSort(b.dataset.sort));
+  },
   pickFeatured() {
     const live = H.running.map(r => game(r.id)).find(g => g && !g.hidden);
     if (live && !this.userPicked) return live;
@@ -136,23 +185,20 @@ const Home = {
   },
 
   // ---------- L'étagère ----------
-  spine(g, i, blister) {
-    const h = hash32(g.id);
+  spine(g, i) {
     const el = document.createElement('div');
-    el.className = 'spine' + (blister ? ' blister' : '');
+    el.className = 'spine' + (g.installed ? '' : ' blister');
     el.tabIndex = 0;
     el.dataset.id = g.id;
     el.title = g.title;
-    const w = 50 + (h % 5) * 4;
-    const hp = [86, 90, 82, 94, 88][(h >>> 3) % 5];
+    // En mode « Taille », l'épaisseur du livre suit la place qu'il prend sur le disque
+    const gb = (g.size || 0) / 1024 ** 3;
+    const w = this.sortKey === 'size' && gb ? Math.round(40 + Math.min(44, Math.sqrt(gb) * 5)) : 54;
     el.style.setProperty('--w', w + 'px');
-    el.style.setProperty('--h', hp + '%');
+    const paint = (col) => { if (!col) return; const b = bookColor(col); el.style.setProperty('--bc', b.bg); el.style.setProperty('--gc', b.glow); el.classList.toggle('ink-dark', b.dark); };
     const c = Pal.known(g);
-    if (c) el.style.background = spineBg(c);
-    else Pal.get(g).then(x => x && (el.style.background = spineBg(x)));
-    el.innerHTML = `<div class="art"></div><div class="name">${esc(g.title.replace(/[®™©]/g, ''))}</div><div class="src">${esc(SOURCE_META[g.source].label.split(' ')[0].toUpperCase())}</div>`;
-    const art = g.art?.coverFit === 'portrait' ? [g.art?.hero, g.art?.cover] : [g.art?.cover, g.art?.hero, g.art?.header];
-    firstLoading(art).then(src => { if (src) { const a = $('.art', el); a.style.backgroundImage = `url("${src}")`; a.classList.add('ok'); } });
+    if (c) paint(c); else Pal.get(g).then(paint);
+    el.innerHTML = `<i class="band t"></i><div class="name">${esc(g.title.replace(/[®™©]/g, ''))}</div><i class="band b"></i>${g.installed ? '' : '<svg class="ic dl"><use href="#i-down"/></svg>'}`;
     el.onclick = () => this.select(g.id);
     el.ondblclick = () => launch(g.id);
     el.onkeydown = (e) => { if (e.key === 'Enter') { e.stopPropagation(); this.select(g.id); launch(g.id); } };
@@ -162,45 +208,66 @@ const Home = {
     return el;
   },
 
-  // Taille du titre sur la tranche : il doit tenir dans la hauteur disponible
+  divider(gr, i) {
+    const d = document.createElement('div');
+    d.className = 'divider' + (gr.label.length <= 3 ? ' short' : '');
+    d.innerHTML = `<b>${esc(gr.label)}</b><small>${gr.games.length}</small>`;
+    if (this.firstShelf) { d.classList.add('drop'); d.style.setProperty('--d', Math.min(i * 22, 700) + 'ms'); }
+    return d;
+  },
+
+  // Même taille de titre pour tous les livres ; on ne réduit que si ça déborde vraiment
   fitSpines() {
-    const H0 = $('#shelf-scroll').clientHeight;
     for (const el of $$('.spine', $('#shelf'))) {
       const name = $('.name', el);
-      const avail = H0 * parseFloat(el.style.getPropertyValue('--h')) / 100 * .76 - 40;
-      const n = name.textContent.length;
-      const w = parseFloat(el.style.getPropertyValue('--w'));
-      let fs = Math.max(9, Math.min(w * .36, avail / (n * .6 + .6)));
-      el.style.setProperty('--fs', fs.toFixed(1) + 'px');
-      // Mesure réelle : on réduit tant que le nom déborde de la tranche
-      for (let i = 0; i < 8 && fs > 9 && name.scrollHeight > name.clientHeight + 1; i++) {
-        fs = Math.max(9, fs * Math.min(.94, name.clientHeight / name.scrollHeight));
-        el.style.setProperty('--fs', fs.toFixed(1) + 'px');
+      let fs = 15;
+      el.style.setProperty('--fs', fs + 'px');
+      for (let i = 0; i < 7 && (name.scrollHeight > name.clientHeight + 1 || name.scrollWidth > name.clientWidth + 1); i++) {
+        fs -= 1;
+        el.style.setProperty('--fs', fs + 'px');
       }
     }
   },
 
-  renderShelf() {
-    const { installed, library } = this.shelfGames();
-    const key = installed.map(g => g.id).join() + '|' + library.map(g => g.id).join();
+  renderShelf(resort = false) {
+    const groups = this.groups();
+    const key = this.sortKey + ':' + groups.map(gr => gr.label + '=' + gr.games.map(g => g.id).join()).join('|');
     const row = $('#shelf');
+    const sc = $('#shelf-scroll');
     if (key !== this.shelfKey) {
       this.shelfKey = key;
-      const kids = installed.map((g, i) => this.spine(g, i, false));
-      const end = document.createElement('div'); end.className = 'bookend';
-      const lib = library.map((g, i) => this.spine(g, i + installed.length, true));
+      // FLIP : on retient où était chaque livre pour le faire glisser à sa nouvelle place
+      const before = new Map();
+      if (resort) for (const el of $$('.spine', row)) before.set(el.dataset.id, el.getBoundingClientRect().left);
+      const kids = [];
+      let i = 0;
+      for (const gr of groups) {
+        kids.push(this.divider(gr, i));
+        for (const g of gr.games) kids.push(this.spine(g, ++i));
+      }
       const add = document.createElement('button');
       add.className = 'add-slot';
       add.innerHTML = '<svg class="ic"><use href="#i-plus"/></svg><span>Ajouter un jeu</span>';
       add.onclick = () => $('#btn-add').click();
-      row.replaceChildren(...kids, ...(lib.length ? [end, ...lib] : []), add);
+      row.replaceChildren(...kids, add);
       this.firstShelf = false;
       this.fitSpines();
-      // Plaques gravées sur la planche, au début de chaque rangée
-      const plates = [];
-      if (kids.length) plates.push([kids[0], `Installés · ${kids.length}`]);
-      if (lib.length) plates.push([lib[0], `Dans tes bibliothèques · ${lib.length}`]);
-      $('#plates').innerHTML = plates.map(([el, t]) => `<span class="plate" style="left:${el.offsetLeft}px">${esc(t)}</span>`).join('');
+      if (resort) {
+        sc.scrollLeft = 0; this.scroll.x = this.scroll.tx = 0;
+        let n = 0;
+        for (const el of row.children) {
+          const id = el.dataset.id;
+          const x0 = id && before.get(id);
+          const r = el.getBoundingClientRect();
+          if (x0 != null && x0 !== false && r.left < innerWidth + 200) {
+            const dx = Math.max(-1600, Math.min(1600, x0 - r.left));
+            el.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 750, delay: Math.min(n++ * 12, 300), easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
+          } else if (r.left < innerWidth + 200) {
+            el.animate([{ opacity: 0, transform: 'translateY(-30px)' }, { opacity: 1, transform: 'none' }], { duration: 650, delay: 200 + Math.min(n++ * 12, 300), easing: 'cubic-bezier(.34,1.45,.64,1)', fill: 'backwards' });
+          }
+        }
+      }
+      if (this.rawQ) this.search(this.rawQ, false);
     }
     for (const el of $$('.spine', row)) {
       const on = el.dataset.id === this.shownId;
@@ -209,10 +276,43 @@ const Home = {
       const led = $('.led', el);
       if (live && !led) el.insertAdjacentHTML('beforeend', '<i class="led"></i>');
       if (!live && led) led.remove();
-      if (on) this.reveal(el);
+      if (on && !resort && !this.rawQ) this.reveal(el);
     }
   },
 
+  // ---------- Recherche : les livres trouvés s'allument ----------
+  match(g, q) {
+    const t = norm(g.title);
+    if (t.includes(q)) return true;
+    const initials = t.split(/[^a-z0-9]+/).filter(Boolean).map(w => /^\d+$/.test(w) ? w : w[0]).join('');
+    return initials.startsWith(q.replace(/\s+/g, ''));
+  },
+  search(raw, scroll = true) {
+    this.rawQ = raw;
+    const q = norm(raw).trim();
+    const row = $('#shelf');
+    row.classList.toggle('searching', !!q);
+    this.hits = [];
+    for (const el of $$('.spine', row)) {
+      const hit = !!q && this.match(game(el.dataset.id), q);
+      el.classList.toggle('hit', hit);
+      if (hit) this.hits.push(el);
+    }
+    for (const d of $$('.divider', row)) {
+      let n = d.nextElementSibling, any = false;
+      while (n && n.classList.contains('spine')) { if (n.classList.contains('hit')) { any = true; break; } n = n.nextElementSibling; }
+      d.classList.toggle('hit', any);
+    }
+    if (scroll && this.hits[0]) this.scrollTo(this.hits[0].offsetLeft - $('#shelf-scroll').clientWidth * .3);
+    $('#search').closest('.search').classList.toggle('none', !!q && !this.hits.length);
+  },
+  // Entrée : sort le premier livre trouvé ; une deuxième fois, le lance
+  enterSearch() {
+    const el = this.hits?.[0];
+    if (!el) return;
+    if (this.shownId === el.dataset.id) return this.play(game(el.dataset.id));
+    this.select(el.dataset.id);
+  },
   // Fait défiler l'étagère pour garder la tranche sortie bien visible
   reveal(el) {
     const sc = $('#shelf-scroll');
@@ -270,10 +370,23 @@ const Home = {
       e.preventDefault();
       this.scrollTo((this.scroll.running ? this.scroll.tx : sc.scrollLeft) + e.deltaY * 1.4);
     }, { passive: false });
-    sc.addEventListener('scroll', () => { $('#plates').style.transform = `translateX(${-sc.scrollLeft}px)`; });
+    this.renderSort();
+  },
+
+  // Taille des jeux installés que le launcher ne donne pas : Hangar mesure le dossier
+  sizes: {},
+  measureSizes() {
+    for (const g of H.games) {
+      if (!g.installed || g.size) continue;
+      if (this.sizes[g.id]) { g.size = this.sizes[g.id]; continue; }
+      if (this.sizes[g.id] === 0) continue;
+      this.sizes[g.id] = 0;
+      api.measure(g.id).then(s => { if (s) { this.sizes[g.id] = s; g.size = s; this.render(); } });
+    }
   },
 
   render() {
+    this.measureSizes();
     this.renderStage();
     this.renderShelf();
     this.renderTicket();

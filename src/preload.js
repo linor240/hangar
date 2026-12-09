@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('hangar', {
   addCustom: () => ipcRenderer.invoke('add-custom'),
   renameCustom: (id, title) => ipcRenderer.invoke('rename-custom', id, title),
   removeCustom: (id) => ipcRenderer.invoke('remove-custom', id),
+  measure: (id) => ipcRenderer.invoke('measure', id),
   openFolder: (id) => ipcRenderer.invoke('open-folder', id),
   openStore: (id) => ipcRenderer.invoke('open-store', id),
   openUrl: (url) => ipcRenderer.invoke('open-url', url),

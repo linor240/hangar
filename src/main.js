@@ -373,6 +373,32 @@ app.whenReady().then(() => {
     config.custom = config.custom.filter(x => x.id !== id);
     saveConfig();
   });
+  // Taille d'un jeu que son launcher ne donne pas (Riot, Xbox, ajoutés) : on mesure le dossier, une fois par semaine
+  ipcMain.handle('measure', async (_e, id) => {
+    const g = find(id);
+    if (!g?.installed || !g.installPath) return 0;
+    const file = path.join(app.getPath('userData'), 'sizes.json');
+    let cache = {};
+    try { cache = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
+    const hit = cache[g.installPath];
+    if (hit && Date.now() - hit.t < 7 * 864e5) return hit.size;
+    let size = 0, n = 0;
+    const stack = [g.installPath];
+    while (stack.length && n < 300000) {
+      const dir = stack.pop();
+      let ents;
+      try { ents = await fs.promises.readdir(dir, { withFileTypes: true }); } catch { continue; }
+      for (const e of ents) {
+        n++;
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) stack.push(p);
+        else if (e.isFile()) { try { size += (await fs.promises.stat(p)).size; } catch {} }
+      }
+    }
+    cache[g.installPath] = { size, t: Date.now() };
+    try { fs.writeFileSync(file, JSON.stringify(cache)); } catch {}
+    return size;
+  });
   ipcMain.handle('open-folder', (_e, id) => { const g = find(id); if (g.installPath) shell.openPath(g.installPath); });
   ipcMain.handle('open-store', (_e, id) => { const g = find(id); if (g.store) shell.openExternal(g.store); });
 

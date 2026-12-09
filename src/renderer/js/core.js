@@ -115,6 +115,17 @@ const Pal = {
 };
 
 // Fond d'une tranche : la couleur du jeu, assombrie juste assez pour que le titre crème reste lisible
+// Recherche : minuscules, sans accents
+const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+// Couleur d'un livre : la teinte du jeu, assez franche, avec l'encre qui reste lisible
+function bookColor(c) {
+  let r, g, b;
+  const hx = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})/i.exec(c), rg = /(\d+),\s*(\d+),\s*(\d+)/.exec(c);
+  if (hx) [r, g, b] = hx.slice(1).map(x => parseInt(x, 16)); else if (rg) [r, g, b] = rg.slice(1).map(Number); else return { bg: c, glow: c, dark: false };
+  const lum = .299 * r + .587 * g + .114 * b;
+  const p = lum > 200 ? 70 : lum < 40 ? 100 : 86;
+  return { bg: `color-mix(in oklab, ${c} ${p}%, #15161c)`, glow: `color-mix(in oklab, ${c} 75%, #fff)`, dark: lum > 165 };
+}
 function spineBg(c) {
   let r, g, b;
   const hx = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})/i.exec(c), rg = /(\d+),\s*(\d+),\s*(\d+)/.exec(c);

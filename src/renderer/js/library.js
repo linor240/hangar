@@ -81,6 +81,7 @@ const Library = {
   render() {
     this.renderChips();
     const list = this.list();
+    $('#grid').classList.toggle('searching', !!this.query.trim());
     $('#lib-count').textContent = list.length ? String(list.length) : '';
     const wrap = $('#grid');
     const W = wrap.clientWidth - 36;

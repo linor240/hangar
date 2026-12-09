@@ -98,12 +98,16 @@ const App = {
     api.onUpdateStatus((s) => { Object.assign(this.upd, s); this.renderUpdate(); });
 
     const search = $('#search');
+    // Sur l'étagère, la recherche allume les livres trouvés ; ailleurs elle filtre la collection
     search.oninput = () => {
       Library.query = search.value;
+      Home.search(search.value);
+      if (H.view === 'home') return;
       if (search.value && H.view !== 'library') this.go('library');
       else Library.render();
     };
     search.onkeydown = (e) => {
+      if (e.key === 'Enter' && H.view === 'home') { Home.enterSearch(); return; }
       if (e.key === 'Enter') { const first = Library.list()[0]; if (first) launch(first.id); }
       if (e.key === 'ArrowDown') { e.preventDefault(); if (H.view !== 'library') this.go('library'); $('#grid .card')?.focus(); }
     };
