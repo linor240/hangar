@@ -54,7 +54,7 @@ const Library = {
     else Pal.get(g).then(x => x && c.style.setProperty('--sc', x));
     c.innerHTML = `<div class="mbox"><div class="side"></div><div class="front${g.art?.coverFit === 'portrait' ? ' portrait' : ''}"></div></div>`;
     const front = $('.front', c);
-    artImg(front, coverSrcs(g), () => {
+    artImg(front, [...coverSrcs(g), g.art?.hero, g.art?.header], () => {
       const gen = document.createElement('div');
       gen.className = 'cover-gen';
       gen.innerHTML = `<b>${esc(g.title)}</b>`;

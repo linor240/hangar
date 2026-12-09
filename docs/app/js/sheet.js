@@ -23,7 +23,7 @@ function renderSheet() {
   const live = H.running.find(r => r.id === g.id);
   const sess = allSessions().filter(x => x.id === g.id);
   const total = sess.reduce((a, x) => a + (x.end - x.start), 0);
-  const week = timeById(periodStart(7)).get(g.id) || 0;
+  const week = timeById(weekStart()).get(g.id) || 0;
   const longest = sess.reduce((a, x) => Math.max(a, x.end - x.start), 0);
   const label = SOURCE_META[g.source].label;
   const fact = (k, v, sub) => `<div><span>${k}</span><b>${v}${sub ? `<small>${sub}</small>` : ''}</b></div>`;

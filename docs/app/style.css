@@ -164,7 +164,9 @@ select option { background: #16181f; }
 .week .bars { display: flex; gap: 6px; height: 52px; margin: 10px 0 10px; }
 .week .bars span { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
 .week .bars i { width: 100%; border-radius: 3px; background: rgba(255, 255, 255, .22); }
-.week .bars span:last-child i { background: var(--c); }
+.week .bars span.today i { background: var(--c); }
+.week .bars span.today em { color: var(--white); }
+.week .bars span.later i { opacity: .35; }
 .week .bars em { font: 500 10px var(--sans); color: var(--dim); font-style: normal; text-transform: uppercase; }
 .week .l { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 12.5px; cursor: pointer; border-top: 1px solid var(--edge); }
 .week .l span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--white); }
@@ -237,6 +239,10 @@ select option { background: #16181f; }
 .poster .cv.portrait { background: radial-gradient(110% 75% at 50% 100%, var(--sc, #333) 0%, #0d0e13 100%); }
 .poster .cv.portrait img.art { object-position: top; }
 .poster .cv.gen { display: flex; align-items: flex-end; padding: 12px; background: linear-gradient(160deg, color-mix(in oklab, var(--sc, #3a3f55) 75%, #fff 5%), color-mix(in oklab, var(--sc, #3a3f55) 40%, #0a0b0f)); }
+.poster .cv.wide { background: #0d0e13; }
+.poster .cv.wide img.art { position: absolute; inset: 0; object-position: 50% 30%; }
+.poster .cv.wide::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, transparent 45%, rgba(8, 9, 12, .85)); }
+.poster .cv.gen span { position: relative; z-index: 2; }
 .poster .cv.gen span { font: 700 17px/1.1 var(--display); color: var(--white); overflow-wrap: anywhere; }
 .poster .fav { position: absolute; top: 7px; right: 7px; width: 24px; height: 24px; display: grid; place-items: center; background: rgba(10, 11, 15, .6); color: #ffcf5c; border-radius: 7px; }
 .poster .fav .ic { width: 12px; height: 12px; fill: currentColor; stroke-width: 1; }
@@ -436,7 +442,8 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 /* ================= CLIPS ================= */
 .clips-src { margin: -14px 0 22px; font-size: 12.5px; color: var(--muted); }
 .clips-src i { display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: var(--dim); margin: 0 9px 2px; }
-.clip-sec { margin-bottom: 30px; }
+.clip-sec { margin-bottom: 30px; content-visibility: auto; contain-intrinsic-size: auto 600px; }
+.clip.noprev .pl { opacity: .6; transform: none; }
 .clip-sec h3 { margin: 0 0 12px; font: 600 15px var(--display); color: var(--white); display: flex; gap: 8px; align-items: baseline; }
 .clip-sec h3 span, .sheet-clips h3 span { font: 500 12px var(--sans); color: var(--muted); }
 .clip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px 16px; }
@@ -445,7 +452,7 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 .clip .im { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: linear-gradient(135deg, #1b1e27, #12141a); box-shadow: inset 0 0 0 1px var(--edge); }
 .clip .im img.art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: fadein .4s ease both; transition: transform .5s var(--ease-out); }
 @keyframes fadein { from { opacity: 0; } }
-.clip .pl { position: relative; z-index: 2; width: 38px; height: 38px; padding: 11px; border-radius: 50%; background: rgba(10, 11, 15, .55); color: var(--white); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); opacity: .0; transform: scale(.85); transition: opacity .25s, transform .3s var(--ease-out); }
+.clip .pl { position: relative; z-index: 2; width: 38px; height: 38px; padding: 11px; border-radius: 50%; background: rgba(10, 11, 15, .72); color: var(--white); opacity: .0; transform: scale(.85); transition: opacity .25s, transform .3s var(--ease-out); }
 .clip .im em { position: absolute; z-index: 2; right: 7px; bottom: 7px; font: 600 10px var(--sans); font-style: normal; padding: 2px 7px; border-radius: 5px; background: rgba(10, 11, 15, .65); color: var(--text); }
 .clip:hover .pl, .clip:focus-visible .pl { opacity: 1; transform: none; }
 .clip:hover .im img.art { transform: scale(1.05); }

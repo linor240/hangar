@@ -27,11 +27,48 @@ const Clips = {
       for (const e of entries) {
         if (!e.isIntersecting) continue;
         this.io.unobserve(e.target);
-        const p = e.target.dataset.path;
-        api.clipThumb(p).then(src => { if (src) { const i = new Image(); i.className = 'art'; i.src = src; e.target.querySelector('.im').append(i); } });
+        this.thumb(e.target);
       }
     }, { rootMargin: '300px' });
     this.io.observe(el);
+  },
+
+  shown: new Map(),   // chemin du clip → image déjà prête (évite de redemander en changeant d'onglet)
+  async thumb(el) {
+    const p = el.dataset.path;
+    let src = this.shown.get(p) || await api.clipThumb(p).then(f => f && img(f)).catch(() => null);
+    if (!src) src = await this.capture(p);
+    if (!src) { el.classList.add('noprev'); return; }
+    this.shown.set(p, src);
+    const i = new Image(); i.className = 'art'; i.decoding = 'async'; i.src = src;
+    el.querySelector('.im').append(i);
+  },
+
+  // Une image tirée de la vidéo elle-même, une vidéo à la fois, puis gardée sur le disque
+  queue: Promise.resolve(),
+  capture(p) {
+    const job = this.queue.then(() => new Promise((resolve) => {
+      const v = document.createElement('video');
+      v.muted = true; v.preload = 'metadata'; v.crossOrigin = 'anonymous';
+      let done = false;
+      const end = (r) => { if (done) return; done = true; clearTimeout(t); v.removeAttribute('src'); v.load(); resolve(r); };
+      const t = setTimeout(() => end(null), 8000);
+      v.onloadedmetadata = () => { v.currentTime = Math.max(0, Math.min(v.duration * 0.7, v.duration - 0.5)) || 1; };
+      v.onseeked = async () => {
+        try {
+          const W = 480, Hh = Math.round(W * (v.videoHeight / v.videoWidth || 9 / 16));
+          const c = document.createElement('canvas'); c.width = W; c.height = Hh;
+          c.getContext('2d').drawImage(v, 0, 0, W, Hh);
+          const data = c.toDataURL('image/jpeg', 0.78);
+          const f = await api.clipThumbSave(p, data).catch(() => null);
+          end(f ? img(f) : data);
+        } catch { end(null); }
+      };
+      v.onerror = () => end(null);
+      v.src = img(p);
+    }));
+    this.queue = job.catch(() => {});
+    return job;
   },
 
   tile(c, showGame = true) {

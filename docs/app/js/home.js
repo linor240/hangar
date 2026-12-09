@@ -206,7 +206,7 @@ const Home = {
     fav.onclick = () => { fav.classList.remove('pop'); void fav.offsetWidth; fav.classList.add('pop'); toggleList('favorites', g); };
 
     // Les chiffres du jeu, tous réels
-    const week = timeById(periodStart(7)).get(g.id) || 0;
+    const week = timeById(weekStart()).get(g.id) || 0;
     const total = totalFor(g.id);
     const facts = [
       ['Cette semaine', week ? fmtDur(week) : '—'],
@@ -298,9 +298,14 @@ const Home = {
     if (c) paint(c); else Pal.get(g).then(paint);
     el.innerHTML = `<div class="cv${g.art?.coverFit === 'portrait' ? ' portrait' : ''}"></div><b>${esc(g.title)}</b><small>${esc(this.sub(g))}</small>`;
     const cv = $('.cv', el);
+    // Pas de jaquette verticale : on recadre la grande image du jeu (celle de sa fiche), titre par-dessus
+    const gen = () => { cv.classList.add('gen'); cv.insertAdjacentHTML('beforeend', `<span>${esc(g.title)}</span>`); };
     artImg(cv, coverSrcs(g), () => {
-      cv.classList.add('gen');
-      cv.insertAdjacentHTML('beforeend', `<span>${esc(g.title)}</span>`);
+      const wide = [g.art?.hero, g.art?.header].filter(Boolean);
+      if (!wide.length) return gen();
+      cv.classList.add('wide');
+      gen();
+      artImg(cv, wide, () => cv.classList.remove('wide'));
     });
     if (g.favorite) cv.insertAdjacentHTML('beforeend', '<i class="fav"><svg class="ic"><use href="#i-star"/></svg></i>');
     el.onclick = () => this.select(g.id);
@@ -417,17 +422,17 @@ const Home = {
   // ---------- Cette semaine (bas de la colonne de gauche) ----------
   renderTicket() {
     const t = $('#ticket');
-    const from = periodStart(7);
+    const from = weekStart();
     const by = [...timeById(from)].filter(([id]) => game(id)).sort((a, b) => b[1] - a[1]);
     const total = by.reduce((s, [, v]) => s + v, 0);
-    const days = perDay(7);
+    const days = perDay(7, from), today = startOfDay(now());
     const max = Math.max(...days.map(d => d.sec), 1);
     const epic = (Mail.feeds.epic || []).find(e => !e.upcoming);
     const left = epic ? Math.ceil((Date.parse(epic.end) - Date.now()) / 86400000) : 0;
     const wd = (ts) => fmtDate(ts, { weekday: 'narrow' });
     t.innerHTML = `<h3>Cette semaine</h3>
       <div class="tot">${total ? fmtDur(total) : '0 min'}</div>
-      <div class="bars">${days.map(d => `<span title="${esc(fmtDate(d.day, { weekday: 'long' }))} · ${fmtDur(d.sec)}"><i style="height:${Math.max(3, d.sec / max * 100)}%"></i><em>${esc(wd(d.day))}</em></span>`).join('')}</div>
+      <div class="bars">${days.map(d => `<span class="${d.day === today ? 'today' : d.day > today ? 'later' : ''}" title="${esc(fmtDate(d.day, { weekday: 'long' }))} · ${fmtDur(d.sec)}"><i style="height:${Math.max(3, d.sec / max * 100)}%"></i><em>${esc(wd(d.day))}</em></span>`).join('')}</div>
       ${total ? by.slice(0, 3).map(([id, s]) => `<div class="l" data-id="${esc(id)}"><span>${esc(game(id).title)}</span><span>${fmtDur(s)}</span></div>`).join('')
         : '<div class="empty-note">Se remplit tout seul quand tu joues.</div>'}
       ${epic ? `<button class="free" data-url="${esc(epic.url)}"><small>Gratuit sur Epic · ${left <= 1 ? 'dernier jour' : `encore ${left} j`}</small><b>${esc(epic.title)}</b></button>` : ''}`;

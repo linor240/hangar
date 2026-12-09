@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('hangar', {
   measure: (id) => ipcRenderer.invoke('measure', id),
   clips: (fresh) => ipcRenderer.invoke('clips', fresh),
   clipThumb: (p) => ipcRenderer.invoke('clip-thumb', p),
+  clipThumbSave: (p, data) => ipcRenderer.invoke('clip-thumb-save', p, data),
   clipOpen: (p) => ipcRenderer.invoke('clip-open', p),
   clipReveal: (p) => ipcRenderer.invoke('clip-reveal', p),
   addClipDir: () => ipcRenderer.invoke('add-clip-dir'),

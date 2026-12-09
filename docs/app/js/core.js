@@ -166,9 +166,7 @@ function timeById(from = 0) {
   return m;
 }
 // Minutes par jour, en découpant les sessions à minuit
-function perDay(days) {
-  const today = startOfDay(now());
-  const first = today - (days - 1) * DAY;
+function perDay(days, first = startOfDay(now()) - (days - 1) * DAY) {
   const out = Array.from({ length: days }, (_, i) => ({ day: first + i * DAY, sec: 0 }));
   for (const s of sessionsSince(first)) {
     let a = s.start;
@@ -182,6 +180,8 @@ function perDay(days) {
   }
   return out;
 }
+// Lundi de la semaine en cours, à minuit (la semaine va du lundi au dimanche)
+function weekStart() { const t = startOfDay(now()); return t - ((new Date(t * 1000).getDay() + 6) % 7) * DAY; }
 const totalFor = (id) => timeById(0).get(id) || 0;
 // Début d'une période de N jours calendaires (aujourd'hui compris)
 const periodStart = (days) => startOfDay(now()) - (days - 1) * DAY;

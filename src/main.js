@@ -15,7 +15,7 @@ const ICON = path.join(__dirname, '..', 'build', 'icon.png');
 const SNAPSHOT = process.env.HANGAR_SNAPSHOT;
 
 protocol.registerSchemesAsPrivileged([
-  { scheme: 'hangar', privileges: { standard: true, secure: true, supportFetchAPI: true } },
+  { scheme: 'hangar', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
 ]);
 
 // ---------- Réglages persistants ----------
@@ -91,7 +91,19 @@ async function scanAll() {
     }
   }));
   sources.custom = { name: 'Ajoutés à la main', status: 'ok' };
-  lastGames = results.flat().concat(customGames()).map(decorate);
+  // Un même jeu vu par deux launchers (VALORANT chez Riot et Epic…) : on garde celui qui est installé
+  const key = (t) => String(t || '').normalize('NFD').replace(/[^\w]/g, '').toLowerCase();
+  const all = results.flat();
+  const installedTitles = new Set(all.filter(g => g.installed).map(g => key(g.title)));
+  const seen = new Set();
+  const unique = all.filter(g => {
+    const k = key(g.title);
+    if (!g.installed && installedTitles.has(k)) return false;
+    if (!g.installed && seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  lastGames = unique.concat(customGames()).map(decorate);
   lastSources = sources;
   tracker?.setGames(lastGames);
   refreshTray();
@@ -304,9 +316,27 @@ app.whenReady().then(() => {
   if (SNAPSHOT && process.env.HANGAR_FAKE_RUNNING) { const t = Math.floor(Date.now() / 1000); tracker.running.set(process.env.HANGAR_FAKE_RUNNING, { start: t - 1680, lastSeen: t }); }
 
   // hangar://file/<chemin encodé> → image locale (jaquettes Steam en cache, logos Xbox, jaquettes perso)
-  protocol.handle('hangar', (req) => {
+  protocol.handle('hangar', async (req) => {
     const u = new URL(req.url);
-    return net.fetch(pathToFileURL(decodeURIComponent(u.pathname.slice(1))).toString());
+    const file = decodeURIComponent(u.pathname.slice(1));
+    // Vidéos : on sert des morceaux (Range) pour que l'interface puisse sauter au milieu sans tout lire
+    // (en-têtes CORS : l'interface peut ainsi tirer une image d'une vidéo pour en faire l'aperçu)
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Range' };
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    if (/\.(mp4|mkv|webm|mov)$/i.test(file)) {
+      try {
+        const { size } = await fs.promises.stat(file);
+        const m = /bytes=(\d*)-(\d*)/.exec(req.headers.get('range') || '') || [];
+        let start = m[1] ? Number(m[1]) : 0, end = m[2] ? Number(m[2]) : size - 1;
+        if (!m[1] && m[2]) { start = Math.max(0, size - Number(m[2])); end = size - 1; }
+        end = Math.min(end, size - 1);
+        // Lu en flux : le lecteur s'arrête de lire quand il a ce qu'il lui faut
+        const body = require('stream').Readable.toWeb(fs.createReadStream(file, { start, end, highWaterMark: 256 * 1024 }));
+        return new Response(body, { status: 206, headers: { ...cors, 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': String(end - start + 1) } });
+      } catch { return new Response(null, { status: 404, headers: cors }); }
+    }
+    const res = await net.fetch(pathToFileURL(file).toString());
+    return new Response(res.body, { status: res.status, headers: { ...Object.fromEntries(res.headers), ...cors } });
   });
 
   ipcMain.handle('version', () => app.getVersion());
@@ -433,14 +463,25 @@ app.whenReady().then(() => {
     }
     return { clips: clipCache.clips, sources: clipCache.sources };
   });
-  const thumbs = new Map();
-  ipcMain.handle('clip-thumb', async (_e, p) => {
+  // Aperçus des clips : une image tirée de la vidéo par l'interface, gardée en JPEG dans userData/clip-thumbs
+  const thumbDir = userFile('clip-thumbs');
+  const thumbFile = (p) => {
+    let st; try { st = fs.statSync(p); } catch { return null; }
+    const h = require('crypto').createHash('sha1').update(`${p}|${st.size}|${Math.floor(st.mtimeMs)}`).digest('hex');
+    return path.join(thumbDir, h + '.jpg');
+  };
+  ipcMain.handle('clip-thumb', (_e, p) => {
     if (!clipPaths.has(p)) return null;
-    if (thumbs.has(p)) return thumbs.get(p);
-    let url = null;
-    try { url = (await nativeImage.createThumbnailFromPath(p, { width: 480, height: 270 })).toDataURL(); } catch {}
-    thumbs.set(p, url);
-    return url;
+    const f = thumbFile(p);
+    return f && fs.existsSync(f) ? f : null;
+  });
+  ipcMain.handle('clip-thumb-save', async (_e, p, dataUrl) => {
+    if (!clipPaths.has(p) || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/jpeg;base64,')) return null;
+    const f = thumbFile(p);
+    if (!f) return null;
+    await fs.promises.mkdir(thumbDir, { recursive: true });
+    await fs.promises.writeFile(f, Buffer.from(dataUrl.slice(23), 'base64'));
+    return f;
   });
   ipcMain.handle('clip-open', (_e, p) => { if (clipPaths.has(p)) shell.openPath(p); });
   ipcMain.handle('clip-reveal', (_e, p) => { if (clipPaths.has(p)) shell.showItemInFolder(p); });
