@@ -9,9 +9,8 @@ Set-Location $PSScriptRoot
 
 if (-not $Build) {
   npm version $Bump --no-git-tag-version | Out-Null
-  $env:GH_TOKEN = (gh auth token)
   $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
-  git add -A; git commit -q -m "Hangar $v"; git push -q
+  git add -A; git commit -q -m "Hangar $v"; git tag "v$v"; git push -q --follow-tags
 }
 $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
 
@@ -20,11 +19,14 @@ $drive = (68..90 | ForEach-Object { [char]$_ } | Where-Object { -not (Test-Path 
 subst $drive $PSScriptRoot
 try {
   Push-Location "$drive\"
-  if ($Build) { npm run dist } else { npm run release }
+  npm run dist
   if ($LASTEXITCODE) { throw "Le build a échoué" }
 } finally { Pop-Location; subst $drive /D }
 
 if (-not $Build) {
+  $files = "dist/Hangar-Setup-$version.exe", "dist/Hangar-Setup-$version.exe.blockmap", "dist/latest.yml"
+  gh release create "v$version" @files --title "Hangar $version" --generate-notes
+  if ($LASTEXITCODE) { throw "La publication de la Release a échoué" }
   Write-Host "Hangar $version publié. Clique sur « Mettre à jour » dans l'app." -ForegroundColor Green
 } else {
   Write-Host "Installeur prêt : dist\Hangar-Setup-$version.exe" -ForegroundColor Green

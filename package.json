@@ -6,7 +6,7 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win --publish never",
-    "release": "electron-builder --win --publish always"
+    "release": "powershell -ExecutionPolicy Bypass -File release.ps1"
   },
   "license": "MIT",
   "devDependencies": {
