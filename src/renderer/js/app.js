@@ -14,12 +14,12 @@ const App = {
     this.render();
   },
 
-  // Pastille de verre qui glisse sous l'onglet actif
+  // Repère qui glisse le long du rail jusqu'à l'onglet actif
   navInd() {
     const b = $('.nav button.active'), ind = $('#nav-ind');
     if (!b || !ind) return;
-    ind.style.width = b.offsetWidth + 'px';
-    ind.style.transform = `translateX(${b.offsetLeft}px)`;
+    ind.style.height = b.offsetHeight + 'px';
+    ind.style.transform = `translateY(${b.offsetTop}px)`;
   },
 
   cycle(d) { this.go(VIEWS[(VIEWS.indexOf(H.view) + d + VIEWS.length) % VIEWS.length]); },
@@ -98,7 +98,7 @@ const App = {
     api.onUpdateStatus((s) => { Object.assign(this.upd, s); this.renderUpdate(); });
 
     const search = $('#search');
-    // Sur l'étagère, la recherche allume les livres trouvés ; ailleurs elle filtre la collection
+    // Sur l'accueil, la recherche allume les jeux trouvés ; ailleurs elle filtre la bibliothèque
     search.oninput = () => {
       Library.query = search.value;
       Home.search(search.value);
@@ -114,7 +114,7 @@ const App = {
 
     document.addEventListener('click', (e) => { if (!$('#menu').contains(e.target)) closeMenu(); });
     window.addEventListener('blur', closeMenu);
-    window.addEventListener('resize', () => { clearTimeout(this.rt); this.rt = setTimeout(() => { Home.fitSpines(); const g = game(Home.shownId); if (g) Home.renderTitle(g, false); this.render(); }, 150); });
+    window.addEventListener('resize', () => { clearTimeout(this.rt); this.rt = setTimeout(() => { this.render(); }, 150); });
     document.addEventListener('keydown', (e) => {
       const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
       if (e.key === 'Escape') {
@@ -128,11 +128,11 @@ const App = {
       if (e.key === 'F5') { e.preventDefault(); $('#btn-refresh').click(); }
       if (e.key === 'F11') { e.preventDefault(); this.toggleCouch(); }
       if (!typing && !e.ctrlKey && !e.altKey && ['1', '2', '3'].includes(e.key)) this.go(VIEWS[Number(e.key) - 1]);
-      // Sur l'étagère : flèches pour changer de jeu, Entrée pour jouer
+      // Sur l'accueil : flèches pour changer de jeu, Entrée pour jouer
       const free = !typing && $('#sheet').hidden && !Mail.isOpen() && $('#menu').hidden && !$('#settings').open;
       if (free && H.view === 'home' && !document.body.classList.contains('pad')) {
         if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); Home.step(e.key === 'ArrowRight' ? 1 : -1); }
-        if (e.key === 'Enter' && (document.activeElement === document.body || document.activeElement?.classList.contains('spine'))) { const g = game(Home.shownId); if (g) Home.play(g); }
+        if (e.key === 'Enter' && (document.activeElement === document.body || document.activeElement?.classList.contains('poster'))) { const g = game(Home.shownId); if (g) Home.play(g); }
       }
     });
 
@@ -153,7 +153,7 @@ const App = {
       if (hash.get('view')) this.go(hash.get('view'));
       if (hash.get('sheet')) openSheet(hash.get('sheet'));
       if (hash.get('period')) { Stats.period = Number(hash.get('period')); Stats.render(); }
-      if (hash.get('couch')) { document.body.classList.add('couch', 'pad'); setTimeout(() => $('#shelf .spine.out')?.focus(), 400); }
+      if (hash.get('couch')) { document.body.classList.add('couch', 'pad'); setTimeout(() => $('#shelf .poster.on')?.focus(), 400); }
       if (hash.get('game')) Home.select(hash.get('game'));
       if (hash.get('mail')) setTimeout(() => Mail.open(), 1500);
       if (hash.get('settings')) { Settings.open(); Settings.tab(hash.get('settings')); }

@@ -57,7 +57,7 @@ function renderSheet() {
   const acts = {
     folder: () => api.openFolder(g.id),
     store: () => api.openStore(g.id),
-    cover: async () => { const p = await api.setCover(g.id); if (p) { g.art = { ...g.art, cover: p }; Home.shelfKey = ''; if (Box.id === g.id) Box.id = null; H.emit(); } },
+    cover: async () => { const p = await api.setCover(g.id); if (p) { g.art = { ...g.art, cover: p }; Home.shelfKey = Home.stripKey = Home.readyKey = ''; H.emit(); } },
     rename: () => renameCustom(g),
     hide: () => { toggleList('hidden', g); closeSheet(); },
     remove: async () => { closeSheet(); await api.removeCustom(g.id); await refresh(); },
