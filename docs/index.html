@@ -92,6 +92,22 @@ img { display: block; max-width: 100%; }
 .window img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
 .caption { margin-top: 14px; text-align: center; font-size: 14px; color: var(--muted); }
 
+/* Démo vivante : l'interface de l'app, rendue à sa vraie taille puis mise à l'échelle */
+.live { position: relative; }
+.live .screen { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #0b0c11; }
+.live iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: #0b0c11; }
+.live.big .bar { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; background: #15171f; border-bottom: 1px solid var(--line); }
+.live.big .bar i { width: 11px; height: 11px; border-radius: 50%; background: rgba(255,255,255,.12); }
+.live.big .bar span { margin-left: 10px; font-size: 12px; color: var(--muted); }
+.live .try { position: absolute; right: 14px; bottom: 14px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: rgba(10,11,16,.8); backdrop-filter: blur(8px); color: var(--white); font: 500 13px var(--sans); cursor: pointer; opacity: 0; transform: translateY(6px); transition: opacity .25s, transform .25s; }
+.live:hover .try { opacity: 1; transform: none; }
+.tabs { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; }
+.tabs button { padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); font: 500 14px var(--sans); cursor: pointer; transition: color .2s, background .2s, border-color .2s; }
+.tabs button:hover { color: var(--white); }
+.tabs button.on { color: #0b0c11; background: var(--white); border-color: var(--white); }
+.caption b { color: var(--white); font-weight: 600; }
+.touch-note { display: none; }
+
 /* Sections */
 section { padding: 120px 0 0; }
 .eyebrow { font: 600 13px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
@@ -151,6 +167,9 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: 
   .grid { grid-template-columns: 1fr; }
   section { padding-top: 90px; }
   .shot { margin-top: -20px; }
+  .live iframe { pointer-events: none; }
+  .live .try { display: none; }
+  .touch-note { display: block; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; } }
 </style>
@@ -189,9 +208,16 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: 
     <div class="scroll-hint"></div>
   </div>
 
-  <div class="wrap shot rise">
-    <div class="window"><img src="img/accueil.webp" alt="L'accueil de Ludyssey : le jeu sélectionné en grand, les jeux prêts à jouer, les récents et la collection" width="1440" height="900"></div>
-    <p class="caption">L'accueil : tes jeux prêts à jouer, tes récents, et toute ta collection triable par launcher, temps de jeu ou taille.</p>
+  <div class="wrap shot rise" id="demo">
+    <div class="tabs" role="tablist" aria-label="Onglets de la démo">
+      <button class="on" data-view="home">Accueil</button><button data-view="library">Bibliothèque</button><button data-view="clips">Clips</button><button data-view="storage">Stockage</button><button data-view="stats">Carnet</button>
+    </div>
+    <div class="window live big" data-w="1440" data-h="900">
+      <div class="bar"><i></i><i></i><i></i><span>Ludyssey · démo interactive</span></div>
+      <div class="screen"><iframe src="app/index.html#noboot" title="Démo interactive de Ludyssey" loading="eager"></iframe></div>
+    </div>
+    <p class="caption touch-note">Sur ordinateur, tu peux cliquer dans la démo.</p>
+    <p class="caption"><b>C'est la vraie app</b>, avec une bibliothèque d'exemple. Clique sur un jeu, cherche, ouvre une fiche, change d'onglet.</p>
   </div>
 
   <section id="fonctions">
@@ -213,7 +239,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: 
             <li>Tes clips aussi dans la fiche de chaque jeu</li>
           </ul>
         </div>
-        <div class="window"><img src="img/clips.webp" alt="L'onglet Clips, avec les vidéos rangées par jeu" loading="lazy" width="1440" height="900"></div>
+        <div class="window live" data-w="1200" data-h="750"><div class="screen"><iframe data-src="app/index.html#noboot&amp;view=clips" title="Démo : clips" loading="lazy"></iframe></div><button class="try" data-view="clips">Essayer dans la grande démo ↑</button></div>
       </div>
 
       <div class="feature flip rise">
@@ -227,7 +253,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: 
             <li><strong>Ludyssey ne supprime jamais un fichier lui-même</strong></li>
           </ul>
         </div>
-        <div class="window"><img src="img/stockage.webp" alt="L'onglet Stockage, avec l'espace des disques et les jeux installés" loading="lazy" width="1440" height="900"></div>
+        <div class="window live" data-w="1200" data-h="750"><div class="screen"><iframe data-src="app/index.html#noboot&amp;view=storage" title="Démo : stockage" loading="lazy"></iframe></div><button class="try" data-view="storage">Essayer dans la grande démo ↑</button></div>
       </div>
 
       <div class="feature rise">
@@ -241,7 +267,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: 
             <li>Ton historique Steam repris dès le départ</li>
           </ul>
         </div>
-        <div class="window"><img src="img/stats.webp" alt="Le carnet de jeu, avec le temps par jour et par jeu" loading="lazy" width="1440" height="900"></div>
+        <div class="window live" data-w="1200" data-h="750"><div class="screen"><iframe data-src="app/index.html#noboot&amp;view=stats" title="Démo : stats" loading="lazy"></iframe></div><button class="try" data-view="stats">Essayer dans la grande démo ↑</button></div>
       </div>
 
       <div class="feature flip rise">
@@ -250,7 +276,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: 
           <h3>Toute ta collection, enfin réunie</h3>
           <p>Les jeux installés et ceux de tes bibliothèques, avec leurs jaquettes, filtrés par launcher en un clic. Tu ajoutes aussi tes propres jeux.</p>
         </div>
-        <div class="window"><img src="img/bibliotheque.webp" alt="La bibliothèque, avec les jaquettes de tous les jeux" loading="lazy" width="1440" height="900"></div>
+        <div class="window live" data-w="1200" data-h="750"><div class="screen"><iframe data-src="app/index.html#noboot&amp;view=library" title="Démo : bibliotheque" loading="lazy"></iframe></div><button class="try" data-view="library">Essayer dans la grande démo ↑</button></div>
       </div>
     </div>
   </section>
@@ -322,6 +348,18 @@ addEventListener('scroll', () => nav.classList.toggle('solid', scrollY > 40), { 
 // Apparition au défilement
 const io = new IntersectionObserver((es) => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -10% 0px' });
 document.querySelectorAll('.rise').forEach(el => io.observe(el));
+
+// Démos : l'iframe garde la taille d'une vraie fenêtre, on la réduit pour remplir le cadre
+const lives = [...document.querySelectorAll('.live')];
+const fit = () => lives.forEach(l => { const f = l.querySelector('iframe'), W = +l.dataset.w, Hh = +l.dataset.h, w = l.querySelector('.screen').clientWidth; f.style.width = W + 'px'; f.style.height = Hh + 'px'; f.style.transform = `scale(${w / W})`; });
+fit(); addEventListener('resize', fit);
+const lazy = new IntersectionObserver((es) => es.forEach(e => { if (!e.isIntersecting) return; const f = e.target.querySelector('iframe[data-src]'); if (f) { f.src = f.dataset.src; f.removeAttribute('data-src'); } lazy.unobserve(e.target); }), { rootMargin: '400px' });
+lives.forEach(l => lazy.observe(l));
+const main = document.querySelector('.live.big iframe'), tabs = [...document.querySelectorAll('.tabs button')];
+const show = (view) => { main.contentWindow.postMessage({ type: 'go', view }, '*'); tabs.forEach(t => t.classList.toggle('on', t.dataset.view === view)); };
+tabs.forEach(t => t.onclick = () => show(t.dataset.view));
+addEventListener('message', (e) => { if (e.source === main.contentWindow && e.data?.type === 'ludyssey-view') tabs.forEach(t => t.classList.toggle('on', t.dataset.view === e.data.view)); });
+document.querySelectorAll('.try').forEach(b => b.onclick = () => { document.getElementById('demo').scrollIntoView({ behavior: 'smooth', block: 'center' }); show(b.dataset.view); });
 
 // Lien direct vers l'installeur de la dernière version
 fetch('https://api.github.com/repos/linor240/hangar/releases/latest').then(r => r.ok ? r.json() : null).then(rel => {
