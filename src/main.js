@@ -8,6 +8,7 @@ const { Tracker } = require('./tracker');
 const { GameMode } = require('./gamemode');
 const { Feeds } = require('./feeds');
 const { DiscordPresence } = require('./discord');
+const { scanClips } = require('./clips');
 
 const SCANNERS = ['steam', 'epic', 'riot', 'xbox'].map(n => [n, require(`./scanners/${n}`)]);
 const ICON = path.join(__dirname, '..', 'build', 'icon.png');
@@ -28,6 +29,8 @@ const DEFAULTS = {
   hotkey: 'Ctrl+Alt+Space',
   gameMode: { enabled: false, powerPlan: true, closeApps: [] },
   discordClientId: '',
+  clipDirs: [],
+  welcomed: false,
 };
 let config = structuredClone(DEFAULTS);
 
@@ -42,8 +45,8 @@ function saveConfig() {
   fs.writeFileSync(userFile('hangar.json'), JSON.stringify(config, null, 2));
 }
 function publicSettings() {
-  const { steamApiKey, minimizeOnLaunch, closeToTray, autostart, hotkey, gameMode, discordClientId } = config;
-  return { steamApiKey, minimizeOnLaunch, closeToTray, autostart, hotkey, gameMode, discordClientId };
+  const { steamApiKey, minimizeOnLaunch, closeToTray, autostart, hotkey, gameMode, discordClientId, clipDirs, welcomed } = config;
+  return { steamApiKey, minimizeOnLaunch, closeToTray, autostart, hotkey, gameMode, discordClientId, clipDirs, welcomed };
 }
 
 // ---------- Scan ----------
@@ -92,7 +95,15 @@ async function scanAll() {
   lastSources = sources;
   tracker?.setGames(lastGames);
   refreshTray();
+  // Gardé sur le disque : au prochain lancement, Hangar s'ouvre tout de suite avec ce scan, puis rescanne
+  fs.promises.writeFile(userFile('games-cache.json'), JSON.stringify({ games: lastGames, sources: lastSources, steamid })).catch(() => {});
   return payload();
+}
+function loadGamesCache() {
+  try {
+    const c = JSON.parse(fs.readFileSync(userFile('games-cache.json'), 'utf8'));
+    if (Array.isArray(c.games) && c.games.length) { lastGames = c.games.map(decorate); lastSources = c.sources || {}; steamid = c.steamid || null; }
+  } catch {}
 }
 
 function payload() {
@@ -259,11 +270,13 @@ app.setAppUserModelId('com.l1nor.hangar');
 
 app.whenReady().then(() => {
   loadConfig();
+  loadGamesCache();
   feeds = new Feeds(userFile('cache.json'));
   discord.setClientId(config.discordClientId);
   require('./updater').setupUpdater(() => win);
 
   tracker = new Tracker(userFile('stats.json'));
+  if (lastGames.length) tracker.setGames(lastGames);
   tracker.on('start', (id, start) => {
     const g = lastGames.find(x => x.id === id);
     if (g) discord.playing(g, start);
@@ -399,13 +412,65 @@ app.whenReady().then(() => {
     try { fs.writeFileSync(file, JSON.stringify(cache)); } catch {}
     return size;
   });
+  // ---------- Clips ----------
+  let clipCache = null;
+  const clipPaths = new Set();
+  ipcMain.handle('clips', async (_e, fresh) => {
+    if (!clipCache || fresh || Date.now() - clipCache.t > 60000) {
+      const r = await scanClips({ videos: app.getPath('videos'), home: app.getPath('home'), extra: config.clipDirs, games: lastGames });
+      clipCache = { ...r, t: Date.now() };
+      clipPaths.clear();
+      for (const c of r.clips) clipPaths.add(c.path);
+    }
+    return { clips: clipCache.clips, sources: clipCache.sources };
+  });
+  const thumbs = new Map();
+  ipcMain.handle('clip-thumb', async (_e, p) => {
+    if (!clipPaths.has(p)) return null;
+    if (thumbs.has(p)) return thumbs.get(p);
+    let url = null;
+    try { url = (await nativeImage.createThumbnailFromPath(p, { width: 480, height: 270 })).toDataURL(); } catch {}
+    thumbs.set(p, url);
+    return url;
+  });
+  ipcMain.handle('clip-open', (_e, p) => { if (clipPaths.has(p)) shell.openPath(p); });
+  ipcMain.handle('clip-reveal', (_e, p) => { if (clipPaths.has(p)) shell.showItemInFolder(p); });
+  ipcMain.handle('add-clip-dir', async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'Dossier où tu ranges tes clips', properties: ['openDirectory'] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    if (!config.clipDirs.includes(r.filePaths[0])) config.clipDirs.push(r.filePaths[0]);
+    saveConfig();
+    clipCache = null;
+    return r.filePaths[0];
+  });
+
+  // ---------- Stockage ----------
+  ipcMain.handle('drives', async () => {
+    const letters = new Set(['C']);
+    for (const g of lastGames) if (g.installed && /^[a-z]:/i.test(g.installPath || '')) letters.add(g.installPath[0].toUpperCase());
+    const out = [];
+    for (const l of [...letters].sort()) {
+      try { const st = await fs.promises.statfs(l + ':/'); out.push({ drive: l, total: st.blocks * st.bsize, free: st.bavail * st.bsize }); } catch {}
+    }
+    return out;
+  });
+  // Désinstaller passe toujours par le launcher du jeu (ou les paramètres Windows) : Hangar ne supprime rien lui-même
+  ipcMain.handle('uninstall', (_e, id) => {
+    const g = find(id);
+    if (!g) return '';
+    if (g.source === 'steam') { shell.openExternal('steam://uninstall/' + g.id.split(':')[1]); return 'Steam ouvre la désinstallation'; }
+    if (g.source === 'epic') { shell.openExternal('com.epicgames.launcher://store/library'); return 'Epic Games ouvert sur ta bibliothèque : clic droit sur le jeu, Désinstaller'; }
+    if (g.source === 'custom') { if (g.installPath) shell.openPath(g.installPath); return 'Dossier du jeu ouvert'; }
+    shell.openExternal('ms-settings:appsfeatures');
+    return 'Paramètres Windows ouverts sur les applis installées';
+  });
   ipcMain.handle('open-folder', (_e, id) => { const g = find(id); if (g.installPath) shell.openPath(g.installPath); });
   ipcMain.handle('open-store', (_e, id) => { const g = find(id); if (g.store) shell.openExternal(g.store); });
 
   ipcMain.handle('save-settings', (_e, s) => {
     const prevHotkey = config.hotkey;
     if (typeof s.steamApiKey === 'string') config.steamApiKey = s.steamApiKey.trim();
-    for (const k of ['minimizeOnLaunch', 'closeToTray', 'autostart']) if (typeof s[k] === 'boolean') config[k] = s[k];
+    for (const k of ['minimizeOnLaunch', 'closeToTray', 'autostart', 'welcomed']) if (typeof s[k] === 'boolean') config[k] = s[k];
     if (typeof s.hotkey === 'string') config.hotkey = s.hotkey.trim();
     if (s.gameMode) config.gameMode = { ...config.gameMode, ...s.gameMode };
     if (typeof s.discordClientId === 'string') { config.discordClientId = s.discordClientId.trim(); discord.setClientId(config.discordClientId); }

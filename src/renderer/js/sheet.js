@@ -42,6 +42,7 @@ function renderSheet() {
       ${fact('Dernière partie', g.lastPlayed ? fmtAgo(g.lastPlayed) : '—')}
       ${fact('Sur le disque', g.installed ? (fmtSize(g.size) || 'installé') : 'pas installé', g.installPath && g.installed ? esc(g.installPath) : '')}
     </div>
+    <div class="sheet-clips" id="sheet-clips"></div>
     <div class="sheet-actions">
       ${g.installPath && g.installed ? `<button class="btn-text" data-act="folder">${ico('folder')}Ouvrir le dossier</button>` : ''}
       ${g.store ? `<button class="btn-text" data-act="store">${ico('out')}Page du magasin</button>` : ''}
@@ -52,6 +53,13 @@ function renderSheet() {
     </div>`;
   const t = $('#sheet-body .title');
   t.style.setProperty('--ts', (g.title.length > 22 ? 40 : g.title.length > 14 ? 48 : 58) + 'px');
+  const cl = Clips.forGame(g.id);
+  if (cl.length) {
+    const box = $('#sheet-clips');
+    box.innerHTML = `<h3>Clips<span>${cl.length}</span><button class="more">Tout voir</button></h3><div class="clip-grid"></div>`;
+    cl.slice(0, 4).forEach(c => $('.clip-grid', box).append(Clips.tile(c, false)));
+    $('.more', box).onclick = () => { closeSheet(); Clips.open(g.id); };
+  }
   $('#sheet-play').onclick = () => launch(g.id);
   $('#sheet-fav').onclick = () => toggleList('favorites', g);
   const acts = {

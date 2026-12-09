@@ -1,12 +1,12 @@
 // Démarrage, navigation, raccourcis clavier, mises à jour, état « en jeu ».
-const VIEWS = ['home', 'library', 'stats'];
+const VIEWS = ['home', 'library', 'clips', 'stats', 'storage'];
 
 const App = {
   go(view) {
     if (!VIEWS.includes(view)) return;
     if (H.view !== view) { Stats.animKey = ''; Library.lastKey = ''; }
     H.view = view;
-    document.body.classList.remove('view-home', 'view-library', 'view-stats');
+    document.body.classList.remove(...VIEWS.map(v => 'view-' + v));
     document.body.classList.add('view-' + view);
     $$('.nav [data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
     this.navInd();
@@ -28,6 +28,8 @@ const App = {
     if (H.view === 'home') Home.render();
     if (H.view === 'library') Library.render();
     if (H.view === 'stats') Stats.render();
+    if (H.view === 'clips') Clips.render();
+    if (H.view === 'storage') Storage.render();
     this.renderRunning();
   },
 
@@ -80,6 +82,7 @@ const App = {
     Pad.init();
     Home.init();
     Mail.init();
+    Clips.init();
 
     $$('.nav [data-view]').forEach(b => b.onclick = () => this.go(b.dataset.view));
     $('#btn-couch').onclick = () => this.toggleCouch();
@@ -127,7 +130,7 @@ const App = {
       if ((e.ctrlKey && e.key.toLowerCase() === 'f') || (e.ctrlKey && e.key.toLowerCase() === 'k') || (e.key === '/' && !typing)) { e.preventDefault(); search.focus(); search.select(); }
       if (e.key === 'F5') { e.preventDefault(); $('#btn-refresh').click(); }
       if (e.key === 'F11') { e.preventDefault(); this.toggleCouch(); }
-      if (!typing && !e.ctrlKey && !e.altKey && ['1', '2', '3'].includes(e.key)) this.go(VIEWS[Number(e.key) - 1]);
+      if (!typing && !e.ctrlKey && !e.altKey && ['1', '2', '3', '4', '5'].includes(e.key)) this.go(VIEWS[Number(e.key) - 1]);
       // Sur l'accueil : flèches pour changer de jeu, Entrée pour jouer
       const free = !typing && $('#sheet').hidden && !Mail.isOpen() && $('#menu').hidden && !$('#settings').open;
       if (free && H.view === 'home' && !document.body.classList.contains('pad')) {
@@ -149,7 +152,12 @@ const App = {
 
     // Pour les captures de test : #view=stats, #sheet=<id>
     const hash = new URLSearchParams(location.hash.slice(1));
-    refresh().then(() => {
+    // Le dernier scan (gardé en cache) s'affiche tout de suite ; le vrai scan suit en arrière-plan
+    const ready = refresh(false);
+    Intro.boot(ready);
+    ready.then(() => {
+      if (H.games.length) setTimeout(() => refresh(true).then(() => Clips.load(true)), 400);
+      Clips.load();
       if (hash.get('view')) this.go(hash.get('view'));
       if (hash.get('sheet')) openSheet(hash.get('sheet'));
       if (hash.get('period')) { Stats.period = Number(hash.get('period')); Stats.render(); }

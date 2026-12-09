@@ -1,46 +1,98 @@
 <div align="center">
 
-<img src="build/icon.png" width="96" alt="">
+<img src="build/icon.png" width="88" alt="">
 
 # Hangar
 
-**Tous tes jeux PC au même endroit. Steam, Epic, Riot, Xbox et le reste, sans ouvrir cinq launchers.**
+### Tous tes jeux PC au même endroit, ton vrai temps de jeu, tes clips rangés par jeu.
 
-[**⤓ Télécharger pour Windows**](https://github.com/linor240/hangar/releases/latest)
+Steam, Epic, Riot, Xbox et le reste, sans ouvrir cinq launchers. Gratuit, léger, tout reste sur ton PC.
 
-<img src="docs/accueil.png" alt="Accueil de Hangar" width="900">
+[**⤓ Télécharger pour Windows**](https://github.com/linor240/hangar/releases/latest) &nbsp;·&nbsp; Windows 10 / 11 &nbsp;·&nbsp; installation en 10 secondes
+
+<br>
+
+<img src="docs/demo.gif" alt="Ouverture de Hangar, puis les clips et le stockage" width="900">
 
 </div>
 
-## Pourquoi Hangar
+<br>
 
-- **Zéro réglage.** Au premier lancement, Hangar trouve tout seul tes jeux installés et ceux de tes bibliothèques.
-- **Plus rapide que n'importe quel launcher.** `Ctrl+Alt+Espace` n'importe où dans Windows, tu tapes « val », Entrée : VALORANT se lance.
-- **Ton vrai temps de jeu.** Hangar compte le temps passé sur chaque jeu, quel que soit son launcher, et en fait un récap.
+## Ce que Hangar fait que tes launchers ne font pas
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🎬 Tes clips, rangés par jeu
+Hangar retrouve tout seul les vidéos de **NVIDIA ShadowPlay**, de la **Xbox Game Bar**, d'**AMD ReLive**, de **Medal** et d'**Outplayed**, et les classe par jeu. Ils sont dans l'onglet Clips et dans la fiche de chaque jeu. Un clic pour regarder, clic droit pour ouvrir le dossier. Tu ranges tes clips ailleurs ? Ajoute le dossier.
+
+</td>
+<td width="50%"><img src="docs/clips.png" alt="Les clips rangés par jeu"></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/stockage.png" alt="Stockage : faire de la place"></td>
+<td width="50%" valign="top">
+
+### 💾 Faire de la place, sans fouiller
+Ce que tes jeux et tes clips prennent sur chaque disque, les jeux pas lancés depuis 2 mois, et combien tu peux libérer. « Désinstaller » passe par le launcher du jeu : **Hangar ne supprime jamais un fichier lui-même**.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### ⏱️ Ton vrai temps de jeu
+Hangar compte le temps passé sur chaque jeu, **quel que soit son launcher**, et en fait un carnet : ta semaine, ton mois, ton année, tes records.
+
+</td>
+<td width="50%"><img src="docs/stats.png" alt="Le carnet de jeu"></td>
+</tr>
+</table>
+
+<div align="center">
+<img src="docs/accueil.png" alt="Accueil de Hangar" width="900">
+<br><sub>L'accueil : tes jeux prêts à jouer, le jeu sélectionné avec ses chiffres, tes récents, toute ta collection triable par launcher, temps de jeu ou taille.</sub>
+</div>
+
+## Et aussi
+
+- **Zéro réglage.** Au premier lancement, Hangar trouve tes jeux installés, ceux de tes bibliothèques et tes clips, puis te montre ce qu'il a trouvé.
+- **Lancement rapide.** `Ctrl+Alt+Espace` n'importe où dans Windows, tu tapes « val », Entrée : VALORANT se lance.
+- **Recherche qui allume tes jeux.** Les jaquettes trouvées s'éclairent de leur couleur ; Entrée sélectionne, Entrée encore lance.
 - **Une raison de l'ouvrir chaque jour.** Jeux gratuits Epic de la semaine, actus de tes jeux, promos de ta liste de souhaits Steam.
 - **Mode jeu.** Pendant une partie, Windows passe en performances et les applis que tu choisis se ferment. Tout revient à la fin.
 - **Mode canapé.** Plein écran et navigation à la manette.
-- **Discord.** Ton statut affiche le jeu en cours, « lancé depuis Hangar ».
+- **Discord.** Ton statut affiche le jeu en cours.
 - **Mise à jour en un clic**, directement depuis l'app.
 
 <table>
 <tr>
+<td><img src="docs/bienvenue.png" alt="Écran de bienvenue"></td>
 <td><img src="docs/bibliotheque.png" alt="Bibliothèque"></td>
-<td><img src="docs/stats.png" alt="Récap du temps de jeu"></td>
 </tr>
 <tr>
+<td align="center">Le premier lancement : ce que Hangar a trouvé sur ton PC</td>
 <td align="center">Toute ta bibliothèque, filtrée par launcher</td>
-<td align="center">Ton récap de la semaine, du mois, de l'année</td>
 </tr>
 </table>
-
-<div align="center"><img src="docs/lancement-rapide.png" width="560" alt="Lancement rapide"><br>Le lancement rapide, depuis n'importe où dans Windows</div>
 
 ## Installer
 
 1. Télécharge `Hangar-Setup-x.y.z.exe` depuis la [dernière version](https://github.com/linor240/hangar/releases/latest).
-2. Lance-le. Windows SmartScreen peut afficher un avertissement, car l'exe n'est pas signé : « Informations complémentaires » → « Exécuter quand même ».
-3. C'est tout. Les mises à jour se font ensuite depuis le bouton en bas à gauche de l'app.
+2. Lance-le. **Windows SmartScreen peut afficher « Windows a protégé votre ordinateur »** : c'est normal pour une appli indépendante dont l'exe n'est pas signé avec un certificat payant. Clique sur « Informations complémentaires », puis « Exécuter quand même ». Le code est entièrement lisible ici.
+3. C'est tout. Les mises à jour se font ensuite depuis le bouton en bas du rail.
+
+## Questions
+
+**Est-ce que ça pose problème avec les anti-triche (Vanguard, EAC, BattlEye) ?**
+Non. Hangar ne touche jamais aux jeux : il les lance **par leur propre launcher** (Steam, Riot Client…), exactement comme un raccourci. Le suivi du temps de jeu regarde seulement la liste des processus de Windows, sans lire ni modifier la mémoire d'un jeu.
+
+**Hangar remplace mes launchers ?**
+Non, il s'appuie dessus : ils restent nécessaires pour installer, mettre à jour et lancer les jeux. Hangar les rassemble et ajoute ce qu'ils n'ont pas.
+
+**Mes données partent où ?**
+Nulle part. Réglages, temps de jeu, liste des clips et jaquettes restent dans `%APPDATA%\hangar`. Hangar ne contacte que des services publics : catalogue et actus Steam, offres Epic, images Riot, et GitHub pour les mises à jour. Aucun compte, aucune télémétrie.
 
 ## Ce que Hangar détecte
 
@@ -52,15 +104,23 @@
 | Xbox / Microsoft Store | oui | — |
 | N'importe quel jeu | bouton « Ajouter » (`.exe`, raccourci, `.url`) | — |
 
-Hangar lance chaque jeu **par son propre launcher**, ce qui garde les mises à jour, les succès et les anti-triche (Vanguard, EAC…).
+| Clips | Dossier regardé |
+|---|---|
+| NVIDIA ShadowPlay / App | `Vidéos\NVIDIA\<jeu>` et `Vidéos\<jeu>` |
+| Xbox Game Bar | `Vidéos\Captures` |
+| AMD ReLive | `Vidéos\Radeon ReLive` |
+| Medal | `Vidéos\Medal`, `C:\Medal\Clips` |
+| Outplayed | `Vidéos\Overwolf\Outplayed` |
+| Le tien | onglet Clips → « Ajouter un dossier » |
 
 ## Raccourcis
 
 | Touche | Action |
 |---|---|
 | `Ctrl+Alt+Espace` (réglable) | lancement rapide, depuis n'importe où |
-| `1` `2` `3` | Accueil, Jeux, Stats |
+| `1` à `5` | Accueil, Bibliothèque, Clips, Carnet, Stockage |
 | `Ctrl+F` ou `/` | rechercher |
+| `←` `→` sur l'accueil | jeu précédent / suivant |
 | Entrée / double-clic | jouer |
 | Clic droit | favori, jaquette perso, dossier, masquer |
 | `F11` | mode canapé |
@@ -73,10 +133,6 @@ Hangar lance chaque jeu **par son propre launcher**, ce qui garde les mises à j
 2. Copie son **Application ID**.
 3. Colle-le dans Hangar → Réglages → Comptes.
 
-## Vie privée
-
-Tout reste sur ton PC : réglages, temps de jeu et jaquettes sont dans `%APPDATA%\hangar`. Hangar ne contacte que des services publics : catalogue Steam, actus Steam, offres Epic, images Riot, et GitHub pour les mises à jour.
-
 ## Développement
 
 ```powershell
@@ -86,4 +142,4 @@ npm start
 .\release.ps1          # publie une nouvelle version (GitHub Releases)
 ```
 
-Hangar est un projet de fan indépendant, sans lien avec Valve, Epic Games, Riot Games ou Microsoft. Les visuels des jeux appartiennent à leurs éditeurs.
+Hangar est un projet de fan indépendant, sans lien avec Valve, Epic Games, Riot Games, NVIDIA, AMD, Medal ou Microsoft. Les visuels des jeux appartiennent à leurs éditeurs.

@@ -214,7 +214,11 @@ const Home = {
       ['Dernière partie', g.lastPlayed ? fmtAgo(g.lastPlayed) : 'jamais'],
       ['Sur le disque', g.installed ? (g.size ? fmtSize(g.size) : 'mesure…') : '—'],
     ];
-    $('#info-spec').innerHTML = facts.map(([k, v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join('');
+    const clips = Clips.forGame(g.id).length;
+    if (clips) facts.push(['Clips', `${clips} vidéo${clips > 1 ? 's' : ''}`]);
+    $('#info-spec').innerHTML = facts.map(([k, v]) => `<div${k === 'Clips' ? ' class="link" title="Voir les clips de ce jeu"' : ''}><small>${k}</small><b>${esc(v)}</b></div>`).join('');
+    const cl = $('#info-spec .link');
+    if (cl) cl.onclick = () => Clips.open(g.id);
 
     if (changed) {
       ['#info-kicker', '#info-logo', '#info-title', '#info-blurb', '.actions', '#info-spec'].forEach((s, i) => {

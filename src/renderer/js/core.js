@@ -263,6 +263,11 @@ function openMenu(g, x, y) {
     [g.hidden ? 'Ne plus masquer' : 'Masquer ce jeu', () => toggleList('hidden', g)],
     g.source === 'custom' ? ['Retirer de Hangar', async () => { await api.removeCustom(g.id); await refresh(); }, 'danger'] : null,
   ].filter(Boolean);
+  menuAt(items, x, y);
+}
+// Petit menu contextuel : [libellé, action, classe] ou '-' pour un séparateur
+function menuAt(items, x, y) {
+  const m = $('#menu');
   m.innerHTML = '';
   for (const it of items) {
     if (it === '-') { m.append(document.createElement('hr')); continue; }
