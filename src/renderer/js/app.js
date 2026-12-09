@@ -1,0 +1,141 @@
+// Démarrage, navigation, raccourcis clavier, mises à jour, état « en jeu ».
+const VIEWS = ['home', 'library', 'stats'];
+
+const App = {
+  go(view) {
+    if (!VIEWS.includes(view)) return;
+    H.view = view;
+    $$('.rail [data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+    $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
+    $('#main').scrollTop = 0;
+    this.render();
+  },
+
+  cycle(d) { this.go(VIEWS[(VIEWS.indexOf(H.view) + d + VIEWS.length) % VIEWS.length]); },
+
+  render() {
+    if (H.view === 'home') Home.render();
+    if (H.view === 'library') Library.render();
+    if (H.view === 'stats') Stats.render();
+    this.renderRunning();
+  },
+
+  renderRunning() {
+    const pill = $('#running-pill');
+    const r = H.running[0];
+    const g = r && game(r.id);
+    pill.hidden = !g;
+    if (g) pill.textContent = `${g.title} · ${fmtDur(now() - r.start)}`;
+  },
+
+  hotkeyHint() {
+    const k = H.settings.hotkey;
+    $('#hotkey-hint').textContent = k ? k.replace('Space', 'Espace') : 'Ctrl+F';
+    $('#hotkey-hint').title = k ? 'Lancement rapide, depuis n\'importe où dans Windows' : '';
+  },
+
+  async toggleCouch() {
+    const full = await api.fullscreen();
+    document.body.classList.toggle('couch', !!full);
+  },
+
+  // ---------- Mises à jour (bouton du rail) ----------
+  upd: { state: 'idle', current: '' },
+  renderUpdate() {
+    const u = this.upd;
+    const b = $('#btn-update');
+    b.className = 'update ' + u.state;
+    $('.u-label', b).textContent = { idle: 'Mise à jour', checking: '…', available: 'Mettre à jour', downloading: `${u.percent || 0} %`, ready: 'Redémarrer', uptodate: 'À jour', error: 'Erreur', dev: 'Dev' }[u.state];
+    b.title = {
+      available: `Hangar ${u.version} est disponible — clique pour télécharger`,
+      ready: `Hangar ${u.version} est prêt — clique pour redémarrer`,
+      error: u.error,
+      uptodate: `Hangar ${u.current} est à jour`,
+    }[u.state] || `Hangar ${u.current} — vérifier les mises à jour`;
+  },
+  async checkUpdate(silent) {
+    this.upd.state = 'checking'; this.renderUpdate();
+    Object.assign(this.upd, await api.checkUpdate());
+    if (silent && this.upd.state === 'error') this.upd.state = 'idle';
+    if (silent && this.upd.state === 'uptodate') this.upd.state = 'idle';
+    this.renderUpdate();
+    if (this.upd.state === 'available' && silent) toast(`Hangar ${this.upd.version} est disponible — bouton « Mettre à jour » en bas à gauche`, 5000);
+  },
+
+  init() {
+    Library.init();
+    Stats.init();
+    Settings.init();
+    Pad.init();
+
+    $$('.rail [data-view]').forEach(b => b.onclick = () => this.go(b.dataset.view));
+    $$('[data-goto]').forEach(b => b.onclick = () => this.go(b.dataset.goto));
+    $('#btn-couch').onclick = () => this.toggleCouch();
+    $('#btn-add').onclick = async () => {
+      const ids = await api.addCustom();
+      if (ids.length) { await refresh(); this.go('library'); openSheet(ids[0]); toast(ids.length > 1 ? `${ids.length} jeux ajoutés` : 'Jeu ajouté', 3000); }
+    };
+    $('#btn-update').onclick = async () => {
+      const u = this.upd;
+      if (u.state === 'available') {
+        u.state = 'downloading'; u.percent = 0; this.renderUpdate();
+        try { await api.downloadUpdate(); } catch (e) { u.state = 'error'; u.error = String(e.message || e); this.renderUpdate(); }
+      } else if (u.state === 'ready') { toast('Installation, Hangar redémarre…'); api.installUpdate(); }
+      else if (!['checking', 'downloading', 'dev'].includes(u.state)) this.checkUpdate(false);
+    };
+    api.onUpdateStatus((s) => { Object.assign(this.upd, s); this.renderUpdate(); });
+
+    const search = $('#search');
+    search.oninput = () => {
+      Library.query = search.value;
+      if (search.value && H.view !== 'library') this.go('library');
+      else Library.render();
+    };
+    search.onkeydown = (e) => {
+      if (e.key === 'Enter') { const first = Library.list()[0]; if (first) launch(first.id); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); $('#grid .card')?.focus(); }
+    };
+
+    document.addEventListener('click', (e) => { if (!$('#menu').contains(e.target)) closeMenu(); });
+    window.addEventListener('blur', closeMenu);
+    window.addEventListener('resize', () => { clearTimeout(this.rt); this.rt = setTimeout(() => this.render(), 150); });
+    document.addEventListener('keydown', (e) => {
+      const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+      if (e.key === 'Escape') {
+        if (!$('#menu').hidden) return closeMenu();
+        if (!$('#sheet').hidden) return closeSheet();
+        if (document.activeElement === search && search.value) { search.value = ''; search.oninput(); return; }
+        search.blur();
+      }
+      if ((e.ctrlKey && e.key.toLowerCase() === 'f') || (e.ctrlKey && e.key.toLowerCase() === 'k') || (e.key === '/' && !typing)) { e.preventDefault(); search.focus(); search.select(); }
+      if (e.key === 'F5') { e.preventDefault(); $('#btn-refresh').click(); }
+      if (e.key === 'F11') { e.preventDefault(); this.toggleCouch(); }
+      if (!typing && !e.ctrlKey && !e.altKey && ['1', '2', '3'].includes(e.key)) this.go(VIEWS[Number(e.key) - 1]);
+    });
+
+    api.onRunning((list) => { H.running = list; H.emit(); });
+    api.onStatsChanged(async () => { const st = await api.stats(); H.sessions = st.sessions; H.running = st.running; H.emit(); });
+    api.onToast((m) => toast(m, 4000));
+    api.onFullscreen((f) => document.body.classList.toggle('couch', f));
+    H.on(() => { this.render(); this.hotkeyHint(); });
+
+    // Le temps « en jeu » avance tout seul
+    setInterval(() => { if (H.running.length) H.emit(); }, 30000);
+
+    api.version().then(v => { this.upd.current = v; this.renderUpdate(); this.checkUpdate(true); });
+
+    // Pour les captures de test : #view=stats, #sheet=<id>
+    const hash = new URLSearchParams(location.hash.slice(1));
+    refresh().then(() => {
+      if (hash.get('view')) this.go(hash.get('view'));
+      if (hash.get('sheet')) openSheet(hash.get('sheet'));
+      if (hash.get('settings')) { Settings.open(); Settings.tab(hash.get('settings')); }
+      Home.loadFeeds();
+      if (hash.get('scroll')) setTimeout(() => { $('#main').style.scrollBehavior = 'auto'; $('#main').scrollTop = Number(hash.get('scroll')); }, 2500);
+    });
+    // Les flux de l'accueil se rafraîchissent toutes les heures
+    setInterval(() => Home.loadFeeds(), 3600 * 1000);
+  },
+};
+
+App.init();

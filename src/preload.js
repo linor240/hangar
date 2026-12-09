@@ -1,9 +1,14 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
+const on = (channel) => (cb) => ipcRenderer.on(channel, (_e, data) => cb(data));
+
 contextBridge.exposeInMainWorld('hangar', {
+  version: () => ipcRenderer.invoke('version'),
   scan: () => ipcRenderer.invoke('scan'),
+  games: () => ipcRenderer.invoke('games'),
   launch: (id) => ipcRenderer.invoke('launch', id),
   icon: (file) => ipcRenderer.invoke('icon', file),
+  palette: (src) => ipcRenderer.invoke('palette', src),
   toggle: (list, id) => ipcRenderer.invoke('toggle', list, id),
   setCover: (id, reset) => ipcRenderer.invoke('set-cover', id, reset),
   addCustom: () => ipcRenderer.invoke('add-custom'),
@@ -11,10 +16,23 @@ contextBridge.exposeInMainWorld('hangar', {
   removeCustom: (id) => ipcRenderer.invoke('remove-custom', id),
   openFolder: (id) => ipcRenderer.invoke('open-folder', id),
   openStore: (id) => ipcRenderer.invoke('open-store', id),
+  openUrl: (url) => ipcRenderer.invoke('open-url', url),
   saveSettings: (s) => ipcRenderer.invoke('save-settings', s),
-  version: () => ipcRenderer.invoke('version'),
+  stats: () => ipcRenderer.invoke('stats'),
+  epicFree: () => ipcRenderer.invoke('feed-epic'),
+  news: () => ipcRenderer.invoke('feed-news'),
+  wishlist: () => ipcRenderer.invoke('feed-wishlist'),
+  quickHide: () => ipcRenderer.invoke('quick-hide'),
+  showMain: () => ipcRenderer.invoke('show-main'),
+  fullscreen: () => ipcRenderer.invoke('fullscreen'),
   checkUpdate: () => ipcRenderer.invoke('update-check'),
   downloadUpdate: () => ipcRenderer.invoke('update-download'),
   installUpdate: () => ipcRenderer.invoke('update-install'),
-  onUpdateStatus: (cb) => ipcRenderer.on('update-status', (_e, s) => cb(s)),
+  onUpdateStatus: on('update-status'),
+  onRunning: on('running'),
+  onStatsChanged: on('stats-changed'),
+  onToast: on('toast'),
+  onQuickOpen: on('quick-open'),
+  onQuickType: on('quick-type'),
+  onFullscreen: on('fullscreen'),
 });

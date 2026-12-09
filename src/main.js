@@ -1,31 +1,55 @@
-const { app, BrowserWindow, ipcMain, shell, dialog, protocol, net, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, protocol, net, Menu, Tray, globalShortcut, screen, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 const { pathToFileURL } = require('url');
+const { Tracker } = require('./tracker');
+const { GameMode } = require('./gamemode');
+const { Feeds } = require('./feeds');
+const { DiscordPresence } = require('./discord');
 
 const SCANNERS = ['steam', 'epic', 'riot', 'xbox'].map(n => [n, require(`./scanners/${n}`)]);
+const ICON = path.join(__dirname, '..', 'build', 'icon.png');
+const SNAPSHOT = process.env.HANGAR_SNAPSHOT;
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'hangar', privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
 
 // ---------- Réglages persistants ----------
-const CONFIG_FILE = () => path.join(app.getPath('userData'), 'hangar.json');
-const DEFAULTS = { favorites: [], hidden: [], covers: {}, custom: [], played: {}, steamApiKey: '', minimizeOnLaunch: true };
-let config = { ...DEFAULTS };
+const userFile = (f) => path.join(app.getPath('userData'), f);
+const DEFAULTS = {
+  favorites: [], hidden: [], covers: {}, custom: [], played: {},
+  steamApiKey: '',
+  minimizeOnLaunch: true,
+  closeToTray: true,
+  autostart: false,
+  hotkey: 'Ctrl+Alt+Space',
+  gameMode: { enabled: false, powerPlan: true, closeApps: [] },
+  discordClientId: '',
+};
+let config = structuredClone(DEFAULTS);
 
 function loadConfig() {
-  try { config = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(CONFIG_FILE(), 'utf8')) }; } catch {}
+  try {
+    const saved = JSON.parse(fs.readFileSync(userFile('hangar.json'), 'utf8'));
+    config = { ...structuredClone(DEFAULTS), ...saved, gameMode: { ...DEFAULTS.gameMode, ...(saved.gameMode || {}) } };
+  } catch {}
 }
 function saveConfig() {
-  fs.mkdirSync(path.dirname(CONFIG_FILE()), { recursive: true });
-  fs.writeFileSync(CONFIG_FILE(), JSON.stringify(config, null, 2));
+  fs.mkdirSync(app.getPath('userData'), { recursive: true });
+  fs.writeFileSync(userFile('hangar.json'), JSON.stringify(config, null, 2));
+}
+function publicSettings() {
+  const { steamApiKey, minimizeOnLaunch, closeToTray, autostart, hotkey, gameMode, discordClientId } = config;
+  return { steamApiKey, minimizeOnLaunch, closeToTray, autostart, hotkey, gameMode, discordClientId };
 }
 
 // ---------- Scan ----------
 let lastGames = [];
+let lastSources = {};
+let steamid = null;
 
 function customGames() {
   return config.custom.map(c => ({
@@ -40,12 +64,23 @@ function customGames() {
   }));
 }
 
+function decorate(g) {
+  return {
+    ...g,
+    lastPlayed: Math.max(g.lastPlayed || 0, config.played[g.id] || 0),
+    favorite: config.favorites.includes(g.id),
+    hidden: config.hidden.includes(g.id),
+    art: config.covers[g.id] ? { ...g.art, cover: config.covers[g.id] } : g.art,
+  };
+}
+
 async function scanAll() {
   const sources = {};
   const results = await Promise.all(SCANNERS.map(async ([key, s]) => {
     try {
       const r = await s.scan({ steamApiKey: config.steamApiKey });
       sources[key] = { name: s.name, status: r.status, user: r.user || null };
+      if (key === 'steam') steamid = r.steamid || null;
       return r.games;
     } catch (e) {
       sources[key] = { name: s.name, status: 'error', error: String(e.message || e) };
@@ -53,15 +88,15 @@ async function scanAll() {
     }
   }));
   sources.custom = { name: 'Ajoutés à la main', status: 'ok' };
-  const games = results.flat().concat(customGames()).map(g => ({
-    ...g,
-    lastPlayed: Math.max(g.lastPlayed || 0, config.played[g.id] || 0),
-    favorite: config.favorites.includes(g.id),
-    hidden: config.hidden.includes(g.id),
-    art: config.covers[g.id] ? { ...g.art, cover: config.covers[g.id] } : g.art,
-  }));
-  lastGames = games;
-  return { games, sources, settings: { steamApiKey: config.steamApiKey, minimizeOnLaunch: config.minimizeOnLaunch } };
+  lastGames = results.flat().concat(customGames()).map(decorate);
+  lastSources = sources;
+  tracker?.setGames(lastGames);
+  refreshTray();
+  return payload();
+}
+
+function payload() {
+  return { games: lastGames.map(decorate), sources: lastSources, settings: publicSettings(), running: tracker?.snapshot() || [] };
 }
 
 // ---------- Lancement ----------
@@ -84,72 +119,201 @@ function find(id) {
   return g;
 }
 
-let win;
+async function launch(id) {
+  const g = find(id);
+  if (g.installed && config.gameMode.enabled) {
+    const done = await gameMode.enable(config.gameMode);
+    if (done.length) broadcast('toast', `Mode jeu : ${done.join(', ')}`);
+  }
+  await run(g.installed ? g.launch : (g.install || g.launch));
+  if (g.installed) {
+    config.played[id] = Math.floor(Date.now() / 1000);
+    saveConfig();
+    refreshTray();
+    if (config.minimizeOnLaunch && win && !win.isDestroyed()) win.minimize();
+  }
+  return { ok: true, installing: !g.installed };
+}
 
-function createWindow() {
+// ---------- Fenêtres ----------
+let win = null;
+let quick = null;
+let tray = null;
+let quitting = false;
+let tracker = null;
+const gameMode = new GameMode();
+const discord = new DiscordPresence();
+let feeds = null;
+
+function broadcast(channel, data) {
+  for (const w of [win, quick]) if (w && !w.isDestroyed()) w.webContents.send(channel, data);
+}
+
+function createWindow(show = true) {
   win = new BrowserWindow({
-    width: 1400,
-    height: 880,
-    minWidth: 960,
-    minHeight: 600,
-    backgroundColor: '#0b0d12',
+    width: 1440,
+    height: 900,
+    minWidth: 1020,
+    minHeight: 640,
+    show: false,
+    backgroundColor: '#07080b',
     title: 'Hangar',
-    icon: path.join(__dirname, '..', 'build', 'icon.png'),
-    autoHideMenuBar: true,
+    icon: ICON,
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#0b0d12', symbolColor: '#c9cfdc', height: 38 },
+    titleBarOverlay: { color: '#00000000', symbolColor: '#c9cfdc', height: 40 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
   });
   Menu.setApplicationMenu(null);
-  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'), { hash: process.env.HANGAR_VIEW || '' });
+  win.once('ready-to-show', () => { if (show) win.show(); });
+  win.on('close', (e) => {
+    if (!quitting && config.closeToTray && !SNAPSHOT) { e.preventDefault(); win.hide(); }
+  });
+  win.on('enter-full-screen', () => win.webContents.send('fullscreen', true));
+  win.on('leave-full-screen', () => win.webContents.send('fullscreen', false));
 
-  // Pour les tests : HANGAR_SNAPSHOT=chemin.png → capture d'écran puis fermeture
-  if (process.env.HANGAR_SNAPSHOT) {
-        win.webContents.once('did-finish-load', () => setTimeout(async () => {
+  if (SNAPSHOT && !process.env.HANGAR_SNAPSHOT_QUICK) {
+    win.webContents.once('did-finish-load', () => setTimeout(async () => {
       const shot = await win.webContents.capturePage();
-      fs.writeFileSync(process.env.HANGAR_SNAPSHOT, shot.toPNG());
+      fs.writeFileSync(SNAPSHOT, shot.toPNG());
+      quitting = true;
       app.quit();
-    }, 6000));
+    }, Number(process.env.HANGAR_SNAPSHOT_DELAY || 7000)));
   }
 }
 
-// Une seule fenêtre Hangar à la fois : relancer l'exe ramène celle qui existe
+function showMain() {
+  if (!win || win.isDestroyed()) createWindow();
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
+function createQuick() {
+  quick = new BrowserWindow({
+    width: 720,
+    height: 480,
+    show: false,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    backgroundColor: '#00000000',
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
+  });
+  quick.loadFile(path.join(__dirname, 'renderer', 'quick.html'));
+  quick.on('blur', () => { if (!SNAPSHOT) quick.hide(); });
+}
+
+function toggleQuick() {
+  if (!quick || quick.isDestroyed()) createQuick();
+  if (quick.isVisible()) { quick.hide(); return; }
+  const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  const [w] = quick.getSize();
+  quick.setPosition(Math.round(d.workArea.x + (d.workArea.width - w) / 2), Math.round(d.workArea.y + d.workArea.height * 0.2));
+  quick.show();
+  quick.focus();
+  quick.webContents.send('quick-open');
+}
+
+function registerHotkey() {
+  globalShortcut.unregisterAll();
+  if (!config.hotkey) return true;
+  try { return globalShortcut.register(config.hotkey, toggleQuick); } catch { return false; }
+}
+
+function refreshTray() {
+  if (!tray) return;
+  const recent = lastGames.filter(g => g.installed && !config.hidden.includes(g.id))
+    .map(decorate).sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0)).slice(0, 6);
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Ouvrir Hangar', click: showMain },
+    { label: `Lancement rapide${config.hotkey ? '  (' + config.hotkey + ')' : ''}`, click: toggleQuick },
+    { type: 'separator' },
+    ...(recent.length ? [{ label: 'Jouer à…', enabled: false }, ...recent.map(g => ({ label: g.title, click: () => launch(g.id).catch(() => {}) }))] : []),
+    { type: 'separator' },
+    { label: 'Quitter Hangar', click: () => { quitting = true; app.quit(); } },
+  ]));
+}
+
+function createTray() {
+  tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }));
+  tray.setToolTip('Hangar');
+  tray.on('click', showMain);
+  refreshTray();
+}
+
+function applyAutostart() {
+  if (!app.isPackaged) return;
+  app.setLoginItemSettings({ openAtLogin: !!config.autostart, args: ['--hidden'] });
+}
+
+// ---------- Démarrage ----------
+if (process.env.HANGAR_USERDATA) app.setPath('userData', process.env.HANGAR_USERDATA); // profil de test séparé
 if (!app.requestSingleInstanceLock()) app.quit();
-app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+app.on('second-instance', showMain);
 app.setAppUserModelId('com.l1nor.hangar');
 
 app.whenReady().then(() => {
   loadConfig();
+  feeds = new Feeds(userFile('cache.json'));
+  discord.setClientId(config.discordClientId);
   require('./updater').setupUpdater(() => win);
-  ipcMain.handle('version', () => app.getVersion());
+
+  tracker = new Tracker(userFile('stats.json'));
+  tracker.on('start', (id, start) => {
+    const g = lastGames.find(x => x.id === id);
+    if (g) discord.playing(g, start);
+    if (config.gameMode.enabled && !gameMode.active) gameMode.enable(config.gameMode);
+    broadcast('running', tracker.snapshot());
+  });
+  tracker.on('stop', (id) => {
+    config.played[id] = Math.floor(Date.now() / 1000);
+    saveConfig();
+    if (!tracker.running.size) { discord.clear(); gameMode.restore(); }
+    broadcast('running', tracker.snapshot());
+    broadcast('stats-changed');
+    refreshTray();
+  });
+  if (!SNAPSHOT) tracker.start();
+  if (SNAPSHOT && process.env.HANGAR_FAKE_RUNNING) { const t = Math.floor(Date.now() / 1000); tracker.running.set(process.env.HANGAR_FAKE_RUNNING, { start: t - 1680, lastSeen: t }); }
 
   // hangar://file/<chemin encodé> → image locale (jaquettes Steam en cache, logos Xbox, jaquettes perso)
   protocol.handle('hangar', (req) => {
     const u = new URL(req.url);
-    const file = decodeURIComponent(u.pathname.slice(1));
-    return net.fetch(pathToFileURL(file).toString());
+    return net.fetch(pathToFileURL(decodeURIComponent(u.pathname.slice(1))).toString());
   });
 
+  ipcMain.handle('version', () => app.getVersion());
   ipcMain.handle('scan', () => scanAll());
-
-  ipcMain.handle('launch', async (_e, id) => {
-    const g = find(id);
-    await run(g.installed ? g.launch : (g.install || g.launch));
-    if (g.installed) {
-      config.played[id] = Math.floor(Date.now() / 1000);
-      saveConfig();
-      if (config.minimizeOnLaunch) win.minimize();
-    }
-    return { ok: true, installing: !g.installed };
+  ipcMain.handle('games', () => (lastGames.length ? payload() : scanAll()));
+  ipcMain.handle('launch', async (e, id) => {
+    const r = await launch(id);
+    if (quick && e.sender === quick.webContents) quick.hide();
+    return r;
   });
+  ipcMain.handle('stats', () => ({ sessions: tracker.sessions(), running: tracker.snapshot() }));
+  ipcMain.handle('feed-epic', () => feeds.epicFree());
+  ipcMain.handle('feed-news', () => {
+    const ids = lastGames.filter(g => g.source === 'steam' && g.appid && !config.hidden.includes(g.id))
+      .map(decorate).sort((a, b) => (b.installed - a.installed) || (b.lastPlayed || 0) - (a.lastPlayed || 0))
+      .slice(0, 8).map(g => g.appid);
+    return feeds.news(ids);
+  });
+  ipcMain.handle('feed-wishlist', () => feeds.wishlist(steamid));
+  ipcMain.handle('palette', (_e, src) => feeds.palette(src));
+  ipcMain.handle('open-url', (_e, url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); });
+  ipcMain.handle('quick-hide', () => quick?.hide());
+  ipcMain.handle('show-main', () => { quick?.hide(); showMain(); });
+  ipcMain.handle('fullscreen', () => { if (win) win.setFullScreen(!win.isFullScreen()); return win?.isFullScreen(); });
 
   const iconCache = new Map();
   ipcMain.handle('icon', async (_e, file) => {
     if (!file || !fs.existsSync(file)) return null;
     if (iconCache.has(file)) return iconCache.get(file);
     try {
-      const img = await app.getFileIcon(file, { size: 'large' });
-      const url = img.toDataURL();
+      const url = (await app.getFileIcon(file, { size: 'large' })).toDataURL();
       iconCache.set(file, url);
       return url;
     } catch { return null; }
@@ -161,6 +325,7 @@ app.whenReady().then(() => {
     const i = arr.indexOf(id);
     if (i >= 0) arr.splice(i, 1); else arr.push(id);
     saveConfig();
+    refreshTray();
     return i < 0;
   });
 
@@ -202,29 +367,52 @@ app.whenReady().then(() => {
     const c = config.custom.find(x => x.id === id);
     if (c && title.trim()) { c.title = title.trim(); saveConfig(); }
   });
-
   ipcMain.handle('remove-custom', (_e, id) => {
     config.custom = config.custom.filter(x => x.id !== id);
     saveConfig();
   });
-
-  ipcMain.handle('open-folder', (_e, id) => {
-    const g = find(id);
-    if (g.installPath) shell.openPath(g.installPath);
-  });
-
-  ipcMain.handle('open-store', (_e, id) => {
-    const g = find(id);
-    if (g.store) shell.openExternal(g.store);
-  });
+  ipcMain.handle('open-folder', (_e, id) => { const g = find(id); if (g.installPath) shell.openPath(g.installPath); });
+  ipcMain.handle('open-store', (_e, id) => { const g = find(id); if (g.store) shell.openExternal(g.store); });
 
   ipcMain.handle('save-settings', (_e, s) => {
+    const prevHotkey = config.hotkey;
     if (typeof s.steamApiKey === 'string') config.steamApiKey = s.steamApiKey.trim();
-    if (typeof s.minimizeOnLaunch === 'boolean') config.minimizeOnLaunch = s.minimizeOnLaunch;
+    for (const k of ['minimizeOnLaunch', 'closeToTray', 'autostart']) if (typeof s[k] === 'boolean') config[k] = s[k];
+    if (typeof s.hotkey === 'string') config.hotkey = s.hotkey.trim();
+    if (s.gameMode) config.gameMode = { ...config.gameMode, ...s.gameMode };
+    if (typeof s.discordClientId === 'string') { config.discordClientId = s.discordClientId.trim(); discord.setClientId(config.discordClientId); }
+    let hotkeyOk = true;
+    if (config.hotkey !== prevHotkey) {
+      hotkeyOk = registerHotkey();
+      if (!hotkeyOk) { config.hotkey = prevHotkey; registerHotkey(); }
+    }
+    applyAutostart();
     saveConfig();
+    refreshTray();
+    return { hotkeyOk, settings: publicSettings() };
   });
 
-  createWindow();
+  const hidden = process.argv.includes('--hidden');
+  createWindow(!hidden);
+  createTray();
+  if (!registerHotkey()) setTimeout(() => broadcast('toast', `Le raccourci ${config.hotkey} est déjà pris par une autre appli — change-le dans les réglages`), 3000);
+  applyAutostart();
+
+  if (process.env.HANGAR_SNAPSHOT_QUICK) {
+    createQuick();
+    quick.webContents.once('did-finish-load', () => {
+      setTimeout(() => toggleQuick(), 300);
+      if (process.env.HANGAR_QUICK_QUERY) setTimeout(() => quick.webContents.send('quick-type', process.env.HANGAR_QUICK_QUERY), 1500);
+      setTimeout(async () => {
+        const shot = await quick.webContents.capturePage();
+        fs.writeFileSync(SNAPSHOT, shot.toPNG());
+        quitting = true;
+        app.quit();
+      }, 4000);
+    });
+  }
 });
 
-app.on('window-all-closed', () => app.quit());
+app.on('before-quit', () => { quitting = true; tracker?.stop(); discord.close(); gameMode.restore(); });
+app.on('will-quit', () => globalShortcut.unregisterAll());
+app.on('window-all-closed', () => { if (quitting || !config.closeToTray) app.quit(); });

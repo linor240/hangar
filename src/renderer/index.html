@@ -7,68 +7,178 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="titlebar"><span class="brand"><b>◢</b> HANGAR</span></div>
+  <div class="ambient" aria-hidden="true"><div class="ambient-img"></div></div>
 
-  <aside class="sidebar">
-    <nav id="views">
-      <button data-view="all" class="active">Tous les jeux <span class="count"></span></button>
-      <button data-view="installed">Installés <span class="count"></span></button>
-      <button data-view="library">À installer <span class="count"></span></button>
-      <button data-view="favorites">Favoris <span class="count"></span></button>
-    </nav>
-    <h3>Sources</h3>
-    <nav id="sources"></nav>
-    <div class="side-bottom">
-      <button id="btn-add" class="ghost">＋ Ajouter un jeu</button>
-      <button id="btn-hidden" class="ghost small">Afficher les jeux masqués</button>
-      <button id="btn-settings" class="ghost small">Réglages</button>
-      <button id="btn-update" class="update-btn"><span class="u-label">Vérifier les mises à jour</span><span class="u-version"></span><span class="u-bar"></span></button>
+  <header class="topbar">
+    <div class="search" id="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input id="search" type="search" placeholder="Rechercher dans ta bibliothèque" autocomplete="off" spellcheck="false">
+      <kbd id="hotkey-hint"></kbd>
     </div>
-  </aside>
+    <div class="running-pill" id="running-pill" hidden></div>
+  </header>
 
-  <main>
-    <section id="hero" class="hero empty">
-      <div class="hero-bg"></div>
-      <div class="hero-content">
-        <div class="hero-meta"><span id="hero-source" class="badge"></span><span id="hero-info"></span></div>
-        <div id="hero-title" class="hero-title"></div>
-        <div class="hero-actions">
-          <button id="hero-play" class="play">▶ Jouer</button>
-          <button id="hero-fav" class="icon-btn" title="Favori">☆</button>
-          <button id="hero-more" class="icon-btn" title="Plus">⋯</button>
+  <nav class="rail" aria-label="Navigation">
+    <div class="logo" title="Hangar"><img src="../../build/icon.png" alt=""></div>
+    <button data-view="home" class="active" title="Accueil (1)"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></button>
+    <button data-view="library" title="Bibliothèque (2)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg><span>Jeux</span></button>
+    <button data-view="stats" title="Statistiques (3)"><svg viewBox="0 0 24 24"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="6" width="4" height="15" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg><span>Stats</span></button>
+    <div class="rail-bottom">
+      <button id="btn-add" title="Ajouter un jeu"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg><span>Ajouter</span></button>
+      <button id="btn-couch" title="Mode canapé (F11)"><svg viewBox="0 0 24 24"><path d="M6 9h12a4 4 0 0 1 4 4v1a4 4 0 0 1-7 2.6l-.6-.6H9.6l-.6.6A4 4 0 0 1 2 14v-1a4 4 0 0 1 4-4zm1.5 2.5v1.5H6v1.5h1.5V16H9v-1.5h1.5V13H9v-1.5zm9 .25a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm-2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg><span>Canapé</span></button>
+      <button id="btn-settings" title="Réglages"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.5 7.5 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1c.5.4 1.1.7 1.7 1l.3 2.5h4l.4-2.5c.6-.3 1.2-.6 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg><span>Réglages</span></button>
+      <button id="btn-update" class="update" title="Mises à jour"><svg viewBox="0 0 24 24"><path d="M12 3v11m0 0-4.5-4.5M12 14l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span class="u-label">À jour</span><i class="u-dot"></i></button>
+    </div>
+  </nav>
+
+  <main id="main">
+    <!-- ================= ACCUEIL ================= -->
+    <section id="view-home" class="view active">
+      <div class="hero" id="hero">
+        <div class="hero-art"><div class="hero-img"></div></div>
+        <div class="hero-body">
+          <div class="eyebrow" id="hero-eyebrow">Reprendre</div>
+          <h1 class="hero-title" id="hero-title"></h1>
+          <div class="hero-meta" id="hero-meta"></div>
+          <div class="hero-actions">
+            <button class="btn-play" id="hero-play"><span class="tri"></span><span class="lbl">Jouer</span></button>
+            <button class="btn-round" id="hero-fav" title="Favori">☆</button>
+            <button class="btn-round" id="hero-info" title="Détails">⋯</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="shelf-wrap">
+        <div class="section-head"><h2>Continuer</h2><button class="link" data-goto="library">Tout voir →</button></div>
+        <div class="shelf" id="shelf"></div>
+      </div>
+
+      <div class="home-grid">
+        <div class="panel" id="panel-week">
+          <div class="section-head"><h2>Ta semaine</h2><button class="link" data-goto="stats">Récap →</button></div>
+          <div id="week"></div>
+        </div>
+        <div class="panel wide" id="panel-epic">
+          <div class="section-head"><h2>Gratuit sur Epic</h2><span class="muted small" id="epic-sub"></span></div>
+          <div class="epic-row" id="epic"></div>
+        </div>
+      </div>
+
+      <div class="home-grid two">
+        <div class="panel" id="panel-news">
+          <div class="section-head"><h2>Actus de tes jeux</h2></div>
+          <div class="news" id="news"><div class="skeleton-list"></div></div>
+        </div>
+        <div class="panel" id="panel-deals">
+          <div class="section-head"><h2>En promo dans ta liste</h2></div>
+          <div class="deals" id="deals"></div>
         </div>
       </div>
     </section>
 
-    <div class="toolbar">
-      <input id="search" type="search" placeholder="Rechercher un jeu…  (Ctrl+F)" autocomplete="off">
-      <select id="sort">
-        <option value="recent">Joués récemment</option>
-        <option value="az">A → Z</option>
-        <option value="size">Taille sur le disque</option>
-      </select>
-      <button id="btn-refresh" class="ghost small" title="Rescanner (F5)">↻ Rescanner</button>
-    </div>
+    <!-- ================= BIBLIOTHÈQUE ================= -->
+    <section id="view-library" class="view">
+      <div class="lib-head">
+        <h1 class="page-title">Bibliothèque <span id="lib-count" class="muted"></span></h1>
+        <div class="filters">
+          <div class="chips" id="chips-state">
+            <button data-state="all" class="on">Tous</button>
+            <button data-state="installed">Installés</button>
+            <button data-state="library">À installer</button>
+            <button data-state="favorites">Favoris</button>
+          </div>
+          <div class="chips" id="chips-source"></div>
+          <select id="sort" aria-label="Trier">
+            <option value="recent">Récents</option>
+            <option value="az">A → Z</option>
+            <option value="time">Temps de jeu</option>
+            <option value="size">Taille</option>
+          </select>
+          <button class="chip-ghost" id="btn-hidden">Masqués</button>
+          <button class="chip-ghost" id="btn-refresh" title="Rescanner (F5)">↻</button>
+        </div>
+      </div>
+      <div class="grid" id="grid"></div>
+      <div class="empty" id="lib-empty" hidden></div>
+    </section>
 
-    <div id="grid" class="grid"></div>
-    <div id="empty" class="empty-state" hidden></div>
+    <!-- ================= STATS ================= -->
+    <section id="view-stats" class="view">
+      <div class="stats-head">
+        <h1 class="page-title">Ton récap</h1>
+        <div class="chips" id="chips-period">
+          <button data-period="7" class="on">7 jours</button>
+          <button data-period="30">30 jours</button>
+          <button data-period="365">12 mois</button>
+        </div>
+      </div>
+      <div id="stats"></div>
+    </section>
   </main>
+
+  <!-- Fiche d'un jeu -->
+  <div class="sheet" id="sheet" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <article class="sheet-card" role="dialog" aria-modal="true">
+      <button class="sheet-close" data-close title="Fermer (Échap)">✕</button>
+      <div class="sheet-hero"><div class="sheet-img"></div></div>
+      <div class="sheet-body" id="sheet-body"></div>
+    </article>
+  </div>
 
   <div id="menu" class="menu" hidden></div>
   <div id="toast" class="toast" hidden></div>
+  <div id="tooltip" class="tooltip" hidden></div>
 
   <dialog id="settings">
     <form method="dialog">
       <h2>Réglages</h2>
-      <label>Clé API Web Steam <small>(facultatif : liste exacte de tous tes jeux Steam possédés)</small>
-        <input id="set-steamkey" type="password" placeholder="Ta clé depuis steamcommunity.com/dev/apikey">
-      </label>
-      <label class="row"><input id="set-minimize" type="checkbox"> Réduire Hangar quand un jeu se lance</label>
-      <div id="set-sources" class="sources-status"></div>
-      <menu><button value="cancel" class="ghost">Annuler</button><button id="set-save" value="ok" class="play">Enregistrer</button></menu>
+      <div class="set-tabs" id="set-tabs">
+        <button type="button" data-tab="general" class="on">Général</button>
+        <button type="button" data-tab="gamemode">Mode jeu</button>
+        <button type="button" data-tab="accounts">Comptes</button>
+      </div>
+
+      <div class="set-page" data-page="general">
+        <label class="row"><input id="set-autostart" type="checkbox"> Démarrer Hangar avec Windows <small>(discret, dans la barre des tâches)</small></label>
+        <label class="row"><input id="set-tray" type="checkbox"> La croix réduit Hangar dans la barre des tâches</label>
+        <label class="row"><input id="set-minimize" type="checkbox"> Réduire Hangar quand un jeu se lance</label>
+        <label>Raccourci du lancement rapide
+          <input id="set-hotkey" type="text" readonly placeholder="Clique puis tape ta combinaison">
+          <small>Clique dans le champ et appuie sur la combinaison voulue. Retour arrière pour désactiver.</small>
+        </label>
+      </div>
+
+      <div class="set-page" data-page="gamemode" hidden>
+        <label class="row"><input id="set-gm" type="checkbox"> Activer le mode jeu</label>
+        <p class="small muted">Quand un jeu tourne, Hangar passe Windows en plan d'alimentation performances et ferme les applis ci-dessous. Tout revient comme avant quand tu quittes le jeu.</p>
+        <label class="row"><input id="set-gm-power" type="checkbox"> Plan « Performances élevées »</label>
+        <label>Applis à fermer pendant la partie <small>(un nom d'exe par ligne, ex. chrome, OneDrive)</small>
+          <textarea id="set-gm-apps" rows="4" spellcheck="false"></textarea>
+        </label>
+      </div>
+
+      <div class="set-page" data-page="accounts" hidden>
+        <label>Clé API Web Steam <small>Facultatif : liste exacte de tous tes jeux Steam. À créer sur steamcommunity.com/dev/apikey</small>
+          <input id="set-steamkey" type="password" placeholder="Clé API Steam">
+        </label>
+        <label>Discord Rich Presence <small>Colle l'Application ID d'une appli créée sur discord.com/developers (nomme-la « Hangar »). Vide = désactivé.</small>
+          <input id="set-discord" type="text" placeholder="Application ID Discord" spellcheck="false">
+        </label>
+        <div id="set-sources" class="sources-status"></div>
+      </div>
+
+      <menu><button value="cancel" class="btn-ghost">Annuler</button><button value="ok" class="btn-primary">Enregistrer</button></menu>
     </form>
   </dialog>
 
-  <script src="app.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/home.js"></script>
+  <script src="js/library.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/sheet.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/gamepad.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>

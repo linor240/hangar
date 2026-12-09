@@ -138,6 +138,8 @@ async function scan({ steamApiKey } = {}) {
     games.push({
       id: `steam:${appid}`,
       source: 'steam',
+      appid,
+      tool: meta?.type === 'application',
       title: name,
       installed: !!inst && inst.ready,
       installPath: inst?.installPath || null,
@@ -150,7 +152,7 @@ async function scan({ steamApiKey } = {}) {
       store: `https://store.steampowered.com/app/${appid}`,
     });
   }
-  return { games, status: 'ok', user: user?.name };
+  return { games, status: 'ok', user: user?.name, steamid: user?.id64 || null };
 }
 
 module.exports = { scan, name: 'Steam' };
