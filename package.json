@@ -1,0 +1,55 @@
+{
+  "name": "hangar",
+  "version": "0.1.0",
+  "description": "Launcher tout-en-un : Steam, Epic, Riot, Xbox et jeux perso",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never",
+    "release": "electron-builder --win --publish always"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "productName": "Hangar",
+  "author": "L1NOR",
+  "build": {
+    "appId": "com.l1nor.hangar",
+    "productName": "Hangar",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Hangar-Setup-${version}.exe",
+      "shortcutName": "Hangar",
+      "createDesktopShortcut": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "releaseType": "release",
+        "owner": "linor240",
+        "repo": "hangar"
+      }
+    ]
+  }
+}

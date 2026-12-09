@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' hangar: https: data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>Hangar</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="titlebar"><span class="brand"><b>◢</b> HANGAR</span></div>
+
+  <aside class="sidebar">
+    <nav id="views">
+      <button data-view="all" class="active">Tous les jeux <span class="count"></span></button>
+      <button data-view="installed">Installés <span class="count"></span></button>
+      <button data-view="library">À installer <span class="count"></span></button>
+      <button data-view="favorites">Favoris <span class="count"></span></button>
+    </nav>
+    <h3>Sources</h3>
+    <nav id="sources"></nav>
+    <div class="side-bottom">
+      <button id="btn-add" class="ghost">＋ Ajouter un jeu</button>
+      <button id="btn-hidden" class="ghost small">Afficher les jeux masqués</button>
+      <button id="btn-settings" class="ghost small">Réglages</button>
+      <button id="btn-update" class="update-btn"><span class="u-label">Vérifier les mises à jour</span><span class="u-version"></span><span class="u-bar"></span></button>
+    </div>
+  </aside>
+
+  <main>
+    <section id="hero" class="hero empty">
+      <div class="hero-bg"></div>
+      <div class="hero-content">
+        <div class="hero-meta"><span id="hero-source" class="badge"></span><span id="hero-info"></span></div>
+        <div id="hero-title" class="hero-title"></div>
+        <div class="hero-actions">
+          <button id="hero-play" class="play">▶ Jouer</button>
+          <button id="hero-fav" class="icon-btn" title="Favori">☆</button>
+          <button id="hero-more" class="icon-btn" title="Plus">⋯</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Rechercher un jeu…  (Ctrl+F)" autocomplete="off">
+      <select id="sort">
+        <option value="recent">Joués récemment</option>
+        <option value="az">A → Z</option>
+        <option value="size">Taille sur le disque</option>
+      </select>
+      <button id="btn-refresh" class="ghost small" title="Rescanner (F5)">↻ Rescanner</button>
+    </div>
+
+    <div id="grid" class="grid"></div>
+    <div id="empty" class="empty-state" hidden></div>
+  </main>
+
+  <div id="menu" class="menu" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+
+  <dialog id="settings">
+    <form method="dialog">
+      <h2>Réglages</h2>
+      <label>Clé API Web Steam <small>(facultatif : liste exacte de tous tes jeux Steam possédés)</small>
+        <input id="set-steamkey" type="password" placeholder="Ta clé depuis steamcommunity.com/dev/apikey">
+      </label>
+      <label class="row"><input id="set-minimize" type="checkbox"> Réduire Hangar quand un jeu se lance</label>
+      <div id="set-sources" class="sources-status"></div>
+      <menu><button value="cancel" class="ghost">Annuler</button><button id="set-save" value="ok" class="play">Enregistrer</button></menu>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
