@@ -69,56 +69,75 @@ const isRunning = (id) => H.running.some(r => r.id === id);
 const visible = () => H.games.filter(g => !g.hidden);
 const banner = (g) => g.art?.header || g.art?.hero || g.art?.cover;
 
-// ---------- Jaquettes ----------
-function genCover(wrap, g, wide) {
-  wrap.querySelector('img.art')?.remove();
-  const gen = document.createElement('div');
-  gen.className = 'gen' + (wide ? ' wide' : '');
-  gen.style.setProperty('--c', g.color || SOURCE_META[g.source].color);
-  gen.innerHTML = `<span>${esc(g.title)}</span>`;
-  wrap.prepend(gen);
-  const icon = g.art?.icon ? Promise.resolve(img(g.art.icon)) : api.icon(g.art?.exe || null);
-  icon.then(src => { if (src) { const i = new Image(); i.src = src; i.onerror = () => i.remove(); gen.prepend(i); } });
-}
-
-function artImg(wrap, srcs, g, wide) {
+// ---------- Visuels ----------
+// Essaie chaque source dans l'ordre ; appelle fail() si aucune ne charge.
+function artImg(wrap, srcs, fail) {
   const list = srcs.filter(Boolean);
   const tryNext = () => {
     const s = list.shift();
-    if (!s) return genCover(wrap, g, wide);
+    if (!s) { wrap.querySelector('img.art')?.remove(); return fail && fail(); }
     let i = wrap.querySelector('img.art');
-    if (!i) { i = document.createElement('img'); i.className = 'art'; i.loading = 'lazy'; i.alt = ''; wrap.prepend(i); }
+    if (!i) { i = document.createElement('img'); i.className = 'art'; i.alt = ''; i.decoding = 'async'; wrap.prepend(i); }
     i.onerror = tryNext;
     i.src = img(s);
   };
   tryNext();
 }
+// Précharge une image ; résout avec la première source qui charge (ou null)
+function firstLoading(srcs) {
+  const list = srcs.filter(Boolean).map(img);
+  return new Promise(res => {
+    const next = () => { const s = list.shift(); if (!s) return res(null); const p = new Image(); p.onload = () => res(s); p.onerror = next; p.src = s; };
+    next();
+  });
+}
+const coverSrcs = (g) => [g.art?.cover];
+const wideSrcs = (g) => [g.art?.hero, g.art?.header, g.art?.cover];
 
-function coverNode(g) {
-  const wrap = document.createElement('div');
-  wrap.className = 'cover' + (g.art?.coverFit === 'portrait' ? ' portrait' : '');
-  if (g.art?.coverFit === 'portrait') wrap.style.setProperty('--c', g.color || '#3a3f55');
-  artImg(wrap, [g.art?.cover], g, false);
-  return wrap;
+// ---------- Couleur de chaque jeu (tirée de sa jaquette, gardée en cache) ----------
+const Pal = {
+  cache: JSON.parse(localStorage.getItem('hangar.pal') || '{}'),
+  pending: new Map(),
+  known(g) { return g.color && /^#|^rgb/.test(g.color) ? g.color : this.cache[g.id] || null; },
+  get(g) {
+    const k = this.known(g);
+    if (k) return Promise.resolve(k);
+    if (this.pending.has(g.id)) return this.pending.get(g.id);
+    const p = (async () => {
+      let c = null;
+      for (const s of [g.art?.cover, g.art?.header, g.art?.hero]) { if (s && (c = await api.palette(s).catch(() => null))) break; }
+      if (c) { this.cache[g.id] = c; clearTimeout(this.t); this.t = setTimeout(() => localStorage.setItem('hangar.pal', JSON.stringify(this.cache)), 500); }
+      return c;
+    })();
+    this.pending.set(g.id, p);
+    return p;
+  },
+};
+
+// Fond d'une tranche : la couleur du jeu, assombrie juste assez pour que le titre crème reste lisible
+function spineBg(c) {
+  let r, g, b;
+  const hx = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})/i.exec(c), rg = /(\d+),\s*(\d+),\s*(\d+)/.exec(c);
+  if (hx) [r, g, b] = hx.slice(1).map(x => parseInt(x, 16)); else if (rg) [r, g, b] = rg.slice(1).map(Number); else return c;
+  const lum = .299 * r + .587 * g + .114 * b;
+  const p = Math.max(32, Math.min(80, 9000 / Math.max(lum, 1)));
+  return `color-mix(in oklab, ${c} ${p.toFixed(0)}%, #0b0a08)`;
 }
 
-// ---------- Couleur d'accent qui suit le jeu ----------
-const DEFAULT_ACCENT = 'rgb(124, 92, 255)';
-async function setAccent(g) {
-  const root = document.documentElement;
-  const amb = $('.ambient-img');
-  const art = g && (g.art?.cover || g.art?.hero || g.art?.header);
-  if (amb) amb.style.backgroundImage = art ? `url("${img(art)}")` : 'none';
-  let c = g?.color && /^#|^rgb/.test(g.color) ? g.color : null;
-  if (art && !c) c = await api.palette(art);
-  if (!c && g?.art?.header) c = await api.palette(g.art.header);
-  root.style.setProperty('--accent', c || DEFAULT_ACCENT);
-  // Texte noir sur les accents très clairs
-  const m = /rgb\((\d+),\s*(\d+),\s*(\d+)/.exec(c || '');
-  const lum = m ? (0.299 * m[1] + 0.587 * m[2] + 0.114 * m[3]) : 0;
-  root.style.setProperty('--accent-ink', lum > 170 ? '#0b0d12' : '#fff');
-}
-
+// ---------- Lumière de la pièce, teintée par le jeu sorti ----------
+const Light = {
+  flip: false,
+  async set(g) {
+    const c = g ? (await Pal.get(g)) || '#7a5a44' : '#7a5a44';
+    if (c === this.cur) return;
+    this.cur = c;
+    this.flip = !this.flip;
+    const on = $(this.flip ? '#light-a' : '#light-b'), off = $(this.flip ? '#light-b' : '#light-a');
+    on.style.setProperty('--lc', c);
+    on.classList.add('on'); off.classList.remove('on');
+    document.documentElement.style.setProperty('--c', c);
+  },
+};
 // ---------- Statistiques ----------
 function allSessions() {
   const t = now();
@@ -164,7 +183,7 @@ function barChart(container, data, { labelEvery = 1, fmtLabel, height } = {}) {
   const top = Math.ceil(max / stepH) * stepH;
   const plotW = w - padL, plotH = h - padB - padT;
   const bw = plotW / data.length;
-  const gap = Math.max(2, Math.min(10, bw * 0.28));
+  const gap = Math.max(2, bw - Math.min(bw * 0.72, 64));
   let svg = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Temps de jeu par jour">`;
   for (let v = 0; v <= top; v += stepH) {
     const y = padT + plotH - (v / top) * plotH;
@@ -217,9 +236,9 @@ function closeMenu() { $('#menu').hidden = true; }
 function openMenu(g, x, y) {
   const m = $('#menu');
   const items = [
-    [g.installed ? '▶  Jouer' : '⤓  Installer', () => launch(g.id)],
+    [g.installed ? 'Jouer' : 'Installer', () => launch(g.id)],
     ['Voir la fiche', () => openSheet(g.id)],
-    [g.favorite ? '★  Retirer des favoris' : '☆  Ajouter aux favoris', () => toggleList('favorites', g)],
+    [g.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris', () => toggleList('favorites', g)],
     '-',
     ['Changer la jaquette…', async () => { const p = await api.setCover(g.id); if (p) { g.art = { ...g.art, cover: p }; H.emit(); } }],
     ['Remettre la jaquette d\'origine', async () => { await api.setCover(g.id, true); await refresh(); }],

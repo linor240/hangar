@@ -4,10 +4,12 @@ const VIEWS = ['home', 'library', 'stats'];
 const App = {
   go(view) {
     if (!VIEWS.includes(view)) return;
+    if (H.view !== view) { Stats.animKey = ''; Library.lastKey = ''; }
     H.view = view;
-    $$('.rail [data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
-    $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
-    $('#main').scrollTop = 0;
+    document.body.classList.remove('view-home', 'view-library', 'view-stats');
+    document.body.classList.add('view-' + view);
+    $$('.nav [data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+    $$('.view').forEach(v => { v.classList.toggle('active', v.id === 'view-' + view); if (v.id !== 'view-home') v.scrollTop = 0; });
     this.render();
   },
 
@@ -45,7 +47,7 @@ const App = {
     const u = this.upd;
     const b = $('#btn-update');
     b.className = 'update ' + u.state;
-    $('.u-label', b).textContent = { idle: 'Mise à jour', checking: '…', available: 'Mettre à jour', downloading: `${u.percent || 0} %`, ready: 'Redémarrer', uptodate: 'À jour', error: 'Erreur', dev: 'Dev' }[u.state];
+    $('.u-label', b).textContent = { available: 'Mettre à jour', downloading: `${u.percent || 0} %`, ready: 'Redémarrer' }[u.state] || '';
     b.title = {
       available: `Hangar ${u.version} est disponible — clique pour télécharger`,
       ready: `Hangar ${u.version} est prêt — clique pour redémarrer`,
@@ -67,9 +69,10 @@ const App = {
     Stats.init();
     Settings.init();
     Pad.init();
+    Home.init();
+    Mail.init();
 
-    $$('.rail [data-view]').forEach(b => b.onclick = () => this.go(b.dataset.view));
-    $$('[data-goto]').forEach(b => b.onclick = () => this.go(b.dataset.goto));
+    $$('.nav [data-view]').forEach(b => b.onclick = () => this.go(b.dataset.view));
     $('#btn-couch').onclick = () => this.toggleCouch();
     $('#btn-add').onclick = async () => {
       const ids = await api.addCustom();
@@ -93,17 +96,18 @@ const App = {
     };
     search.onkeydown = (e) => {
       if (e.key === 'Enter') { const first = Library.list()[0]; if (first) launch(first.id); }
-      if (e.key === 'ArrowDown') { e.preventDefault(); $('#grid .card')?.focus(); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (H.view !== 'library') this.go('library'); $('#grid .card')?.focus(); }
     };
 
     document.addEventListener('click', (e) => { if (!$('#menu').contains(e.target)) closeMenu(); });
     window.addEventListener('blur', closeMenu);
-    window.addEventListener('resize', () => { clearTimeout(this.rt); this.rt = setTimeout(() => this.render(), 150); });
+    window.addEventListener('resize', () => { clearTimeout(this.rt); this.rt = setTimeout(() => { Home.fitSpines(); const g = game(Home.shownId); if (g) Home.renderTitle(g, false); this.render(); }, 150); });
     document.addEventListener('keydown', (e) => {
       const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
       if (e.key === 'Escape') {
         if (!$('#menu').hidden) return closeMenu();
         if (!$('#sheet').hidden) return closeSheet();
+        if (Mail.isOpen()) return Mail.close();
         if (document.activeElement === search && search.value) { search.value = ''; search.oninput(); return; }
         search.blur();
       }
@@ -111,6 +115,12 @@ const App = {
       if (e.key === 'F5') { e.preventDefault(); $('#btn-refresh').click(); }
       if (e.key === 'F11') { e.preventDefault(); this.toggleCouch(); }
       if (!typing && !e.ctrlKey && !e.altKey && ['1', '2', '3'].includes(e.key)) this.go(VIEWS[Number(e.key) - 1]);
+      // Sur l'étagère : flèches pour changer de jeu, Entrée pour jouer
+      const free = !typing && $('#sheet').hidden && !Mail.isOpen() && $('#menu').hidden && !$('#settings').open;
+      if (free && H.view === 'home' && !document.body.classList.contains('pad')) {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); Home.step(e.key === 'ArrowRight' ? 1 : -1); }
+        if (e.key === 'Enter' && (document.activeElement === document.body || document.activeElement?.classList.contains('spine'))) { const g = game(Home.shownId); if (g) Home.play(g); }
+      }
     });
 
     api.onRunning((list) => { H.running = list; H.emit(); });
@@ -130,14 +140,17 @@ const App = {
       if (hash.get('view')) this.go(hash.get('view'));
       if (hash.get('sheet')) openSheet(hash.get('sheet'));
       if (hash.get('period')) { Stats.period = Number(hash.get('period')); Stats.render(); }
-      if (hash.get('couch')) { document.body.classList.add('couch', 'pad'); setTimeout(() => $('#shelf .tile')?.focus(), 400); }
+      if (hash.get('couch')) { document.body.classList.add('couch', 'pad'); setTimeout(() => $('#shelf .spine.out')?.focus(), 400); }
+      if (hash.get('game')) Home.select(hash.get('game'));
+      if (hash.get('mail')) setTimeout(() => Mail.open(), 1500);
       if (hash.get('settings')) { Settings.open(); Settings.tab(hash.get('settings')); }
-      Home.loadFeeds();
+      Mail.load();
       if (hash.get('scroll')) setTimeout(() => { $('#main').style.scrollBehavior = 'auto'; $('#main').scrollTop = Number(hash.get('scroll')); }, 2500);
     });
     // Les flux de l'accueil se rafraîchissent toutes les heures
-    setInterval(() => Home.loadFeeds(), 3600 * 1000);
+    setInterval(() => Mail.load(), 3600 * 1000);
   },
 };
 
+document.body.classList.add('view-home');
 App.init();

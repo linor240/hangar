@@ -5,8 +5,8 @@ const Pad = {
   repeatAt: {},
 
   focusables() {
-    const root = !$('#sheet').hidden ? $('#sheet') : !$('#menu').hidden ? $('#menu') : $('#settings').open ? $('#settings') : document.body;
-    return $$('button, .card, .tile, [tabindex="0"], input, select', root).filter(el => {
+    const root = !$('#sheet').hidden ? $('#sheet') : Mail.isOpen() ? $('#mail') : !$('#menu').hidden ? $('#menu') : $('#settings').open ? $('#settings') : document.body;
+    return $$('button, .card, .spine, [tabindex="0"], input, select', root).filter(el => {
       if (el.disabled || el.tabIndex < 0) return false;
       const r = el.getBoundingClientRect();
       return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[hidden]');
@@ -16,7 +16,7 @@ const Pad = {
   move(dir) {
     const items = this.focusables();
     const cur = document.activeElement && items.includes(document.activeElement) ? document.activeElement : null;
-    if (!cur) { (items.find(e => e.matches('.btn-play, .card, .tile')) || items[0])?.focus(); return; }
+    if (!cur) { (items.find(e => e.matches('.spine.out, .btn-play, .card')) || items[0])?.focus(); return; }
     const a = cur.getBoundingClientRect();
     const ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     let best = null, bestScore = Infinity;
@@ -37,7 +37,7 @@ const Pad = {
   press(btn) {
     const el = document.activeElement;
     switch (btn) {
-      case 'a': if (el && el !== document.body) { el.matches('.card, .tile') ? el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })) : el.click(); } break;
+      case 'a': if (el && el !== document.body) { el.matches('.card, .spine') ? el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })) : el.click(); } break;
       case 'b': document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); break;
       case 'x': if (el?.dataset?.id) openSheet(el.dataset.id); break;
       case 'y': { const g = game(el?.dataset?.id || sheetId); if (g) toggleList('favorites', g); break; }

@@ -1,10 +1,11 @@
-// Bibliothèque : grille de jaquettes, filtres en pastilles, recherche.
+// Collection : tous les jeux, de face, rangés sur des étagères, avec filtres et recherche.
 const Library = {
   state: 'all',
   source: null,
   sort: 'recent',
   query: '',
   showHidden: false,
+  lastKey: '',
 
   list() {
     const q = this.query.trim().toLowerCase();
@@ -35,41 +36,76 @@ const Library = {
       const b = document.createElement('button');
       b.className = (this.source === key ? 'on ' : '') + (!st || st.status === 'absent' ? 'off' : '');
       b.title = !st || st.status === 'absent' ? `${meta.label} n'est pas installé sur ce PC` : '';
-      b.innerHTML = `<i class="dot" style="background:${meta.color}"></i>${meta.label}<span class="n">${n || ''}</span>`;
+      b.innerHTML = `${meta.label}<span class="n">${n || ''}</span>`;
       b.onclick = () => { this.source = this.source === key ? null : key; this.render(); };
       box.append(b);
     }
     $('#btn-hidden').classList.toggle('on', this.showHidden);
   },
 
+  card(g, cw) {
+    const c = document.createElement('div');
+    c.className = 'card' + (g.installed ? '' : ' not-installed') + (g.hidden ? ' hidden-game' : '');
+    c.tabIndex = 0;
+    c.dataset.id = g.id;
+    c.title = g.title;
+    const col = Pal.known(g);
+    if (col) c.style.setProperty('--sc', col);
+    else Pal.get(g).then(x => x && c.style.setProperty('--sc', x));
+    c.innerHTML = `<div class="mbox"><div class="side"></div><div class="front${g.art?.coverFit === 'portrait' ? ' portrait' : ''}"></div></div>`;
+    const front = $('.front', c);
+    artImg(front, coverSrcs(g), () => {
+      const gen = document.createElement('div');
+      gen.className = 'cover-gen';
+      gen.innerHTML = `<b>${esc(g.title)}</b>`;
+      front.append(gen);
+      const icon = g.art?.icon ? Promise.resolve(img(g.art.icon)) : api.icon(g.art?.exe || null);
+      icon.then(src => { if (src) { const i = new Image(); i.onerror = () => i.remove(); i.src = src; gen.prepend(i); } });
+    });
+    if (g.favorite) c.insertAdjacentHTML('beforeend', '<span class="fav"><svg class="ic"><use href="#i-star"/></svg></span>');
+    if (isRunning(g.id)) c.insertAdjacentHTML('beforeend', '<span class="live-tag">EN PARTIE</span>');
+    // Un clic sort le jeu sur l'étagère ; double-clic : jouer
+    c.onclick = () => { Home.select(g.id); App.go('home'); };
+    c.ondblclick = () => launch(g.id);
+    c.onkeydown = (e) => { if (e.key === 'Enter') launch(g.id); };
+    c.oncontextmenu = (e) => { e.preventDefault(); openMenu(g, e.clientX, e.clientY); };
+    return c;
+  },
+
+  tag(g) {
+    const t = totalFor(g.id);
+    const sub = !g.installed ? 'à installer' : t ? fmtDur(t, true) : g.playtime ? fmtDur(g.playtime, true) + ' sur Steam' : SOURCE_META[g.source].label;
+    return `<div class="tag"><b>${esc(g.title)}</b>${esc(sub)}</div>`;
+  },
+
   render() {
     this.renderChips();
     const list = this.list();
-    $('#lib-count').textContent = list.length ? `· ${list.length}` : '';
-    $('#grid').replaceChildren(...list.map(g => {
-      const c = document.createElement('div');
-      c.className = 'card' + (g.installed ? '' : ' not-installed') + (g.hidden ? ' hidden-game' : '');
-      c.tabIndex = 0;
-      c.dataset.id = g.id;
-      c.title = g.title;
-      const cover = coverNode(g);
-      if (g.favorite) cover.insertAdjacentHTML('beforeend', '<span class="fav">★</span>');
-      if (isRunning(g.id)) cover.insertAdjacentHTML('beforeend', '<span class="live-tag">EN JEU</span>');
-      const fab = document.createElement('button');
-      fab.className = 'play-fab';
-      fab.tabIndex = -1;
-      fab.title = g.installed ? 'Jouer' : 'Installer';
-      fab.onclick = (e) => { e.stopPropagation(); launch(g.id); };
-      cover.append(fab);
-      c.append(cover);
-      const t = totalFor(g.id);
-      c.insertAdjacentHTML('beforeend', `<div class="name">${esc(g.title)}</div>
-        <div class="sub"><i class="dot" style="background:${SOURCE_META[g.source].color}"></i>${SOURCE_META[g.source].label}${g.installed ? (t ? ' · ' + fmtDur(t, true) : '') : ' · à installer'}</div>`);
-      c.onclick = () => openSheet(g.id);
-      c.onkeydown = (e) => { if (e.key === 'Enter') launch(g.id); };
-      c.oncontextmenu = (e) => { e.preventDefault(); openMenu(g, e.clientX, e.clientY); };
-      return c;
-    }));
+    $('#lib-count').textContent = list.length ? String(list.length) : '';
+    const wrap = $('#grid');
+    const W = wrap.clientWidth - 36;
+    const gap = 28;
+    const cols = Math.max(2, Math.floor((W + gap) / (150 + gap)));
+    const cw = Math.min(190, (W - gap * (cols - 1)) / cols);
+    const key = list.map(g => g.id).join() + '|' + cols;
+    const animate = key !== this.lastKey;
+    this.lastKey = key;
+    const racks = [];
+    for (let i = 0; i < list.length; i += cols) {
+      const chunk = list.slice(i, i + cols);
+      const rack = document.createElement('div');
+      rack.className = 'rack' + (animate && racks.length < 4 ? ' in' : '');
+      rack.style.setProperty('--cw', cw + 'px');
+      rack.style.setProperty('--gap', gap + 'px');
+      const row = document.createElement('div');
+      row.className = 'rack-row';
+      row.style.minHeight = cw * 1.5 + 'px';
+      chunk.forEach((g, j) => { const c = this.card(g, cw); c.style.setProperty('--d', (racks.length * 60 + j * 35) + 'ms'); row.append(c); });
+      rack.append(row);
+      rack.insertAdjacentHTML('beforeend', `<div class="rack-plank"></div><div class="rack-tags">${chunk.map(g => this.tag(g)).join('')}</div>`);
+      racks.push(rack);
+    }
+    wrap.replaceChildren(...racks);
     const empty = $('#lib-empty');
     empty.hidden = list.length > 0;
     empty.textContent = H.games.length ? 'Aucun jeu ne correspond.' : 'Recherche de tes jeux…';

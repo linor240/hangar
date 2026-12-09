@@ -155,13 +155,14 @@ function createWindow(show = true) {
     height: 900,
     minWidth: 1020,
     minHeight: 640,
+    ...(process.env.HANGAR_OFFSCREEN ? { x: -3200, y: 0 } : {}), // démo enregistrée hors écran
     show: false,
-    backgroundColor: '#07080b',
+    backgroundColor: '#15120e',
     title: 'Hangar',
     icon: ICON,
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#00000000', symbolColor: '#c9cfdc', height: 40 },
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
+    titleBarOverlay: { color: '#00000000', symbolColor: '#efe6d4', height: 60 },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, backgroundThrottling: !process.env.HANGAR_OFFSCREEN },
   });
   Menu.setApplicationMenu(null);
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'), { hash: process.env.HANGAR_VIEW || '' });
@@ -200,7 +201,7 @@ function createQuick() {
     alwaysOnTop: true,
     skipTaskbar: true,
     backgroundColor: '#00000000',
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, backgroundThrottling: !process.env.HANGAR_OFFSCREEN },
   });
   quick.loadFile(path.join(__dirname, 'renderer', 'quick.html'));
   quick.on('blur', () => { if (!SNAPSHOT) quick.hide(); });
@@ -251,6 +252,7 @@ function applyAutostart() {
 
 // ---------- Démarrage ----------
 if (process.env.HANGAR_USERDATA) app.setPath('userData', process.env.HANGAR_USERDATA); // profil de test séparé
+if (process.env.HANGAR_OFFSCREEN) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', showMain);
 app.setAppUserModelId('com.l1nor.hangar');
