@@ -129,6 +129,8 @@ const App = {
     refresh().then(() => {
       if (hash.get('view')) this.go(hash.get('view'));
       if (hash.get('sheet')) openSheet(hash.get('sheet'));
+      if (hash.get('period')) { Stats.period = Number(hash.get('period')); Stats.render(); }
+      if (hash.get('couch')) { document.body.classList.add('couch', 'pad'); setTimeout(() => $('#shelf .tile')?.focus(), 400); }
       if (hash.get('settings')) { Settings.open(); Settings.tab(hash.get('settings')); }
       Home.loadFeeds();
       if (hash.get('scroll')) setTimeout(() => { $('#main').style.scrollBehavior = 'auto'; $('#main').scrollTop = Number(hash.get('scroll')); }, 2500);

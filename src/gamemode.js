@@ -1,6 +1,7 @@
 // Mode jeu : au lancement d'un jeu, passe Windows en plan « Performances élevées »
 // et ferme les applis choisies ; à la fin de la partie, tout est remis comme avant.
 const { execFile, spawn } = require('child_process');
+const procpaths = require('./procpaths');
 
 const HIGH_PERF = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c';
 const ULTIMATE = 'e9a42b02-d5df-448d-aa00-03f14749eb61';
@@ -42,8 +43,9 @@ class GameMode {
     const names = closeApps.map(n => n.trim()).filter(Boolean).map(n => n.replace(/\.exe$/i, ''));
     if (names.length) {
       // On note le chemin de chaque appli avant de la fermer, pour la relancer après
-      const ps = `Get-Process -Name ${names.map(n => `'${n.replace(/'/g, "''")}'`).join(',')} -ErrorAction SilentlyContinue | Where-Object Path | Select-Object -ExpandProperty Path -Unique`;
-      const paths = (await run('powershell.exe', ['-NoProfile', '-Command', ps])).split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const list = names.map(n => `'${n.replace(/'/g, "''")}'`).join(',');
+      const out = await run('powershell.exe', procpaths.args(`[Console]::Out.Write([HangarProc]::Paths(@(${list})))`));
+      const paths = out.split('|').map(s => s.trim()).filter(Boolean);
       for (const n of names) await run('taskkill', ['/IM', `${n}.exe`]);
       saved.relaunch = paths;
       if (paths.length) saved.summary.push(`${paths.length} appli${paths.length > 1 ? 's' : ''} fermée${paths.length > 1 ? 's' : ''}`);

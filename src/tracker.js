@@ -4,6 +4,7 @@ const { spawn } = require('child_process');
 const { EventEmitter } = require('events');
 const fs = require('fs');
 const path = require('path');
+const procpaths = require('./procpaths');
 
 const POLL_SEC = 10;
 const MIN_SESSION_SEC = 60;
@@ -45,8 +46,9 @@ class Tracker extends EventEmitter {
 
   start() {
     if (this.proc) return;
-    const script = `$ErrorActionPreference='SilentlyContinue'; while ($true) { [Console]::Out.WriteLine('@@' + ((Get-Process | Where-Object Path | Select-Object -ExpandProperty Path -Unique) -join '|')); [Console]::Out.Flush(); Start-Sleep -Seconds ${POLL_SEC} }`;
-    this.proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { windowsHide: true });
+    // Accès minimal aux processus (voir procpaths.js) : rien que l'anti-triche puisse prendre pour une lecture mémoire
+    const loop = `while ($true) { [Console]::Out.WriteLine('@@' + [HangarProc]::Paths($null)); [Console]::Out.Flush(); Start-Sleep -Seconds ${POLL_SEC} }`;
+    this.proc = spawn('powershell.exe', procpaths.args(loop), { windowsHide: true });
     let buf = '';
     this.proc.stdout.on('data', (chunk) => {
       buf += chunk.toString('utf8');
